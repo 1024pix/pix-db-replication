@@ -1,0 +1,134 @@
+import * as chai from 'chai';
+const expect = chai.expect;
+import chaiAsPromised from 'chai-as-promised';
+chai.use(chaiAsPromised);
+import pgConnectionString from 'pg-connection-string';
+const pgUrlParser = pgConnectionString.parse;
+
+import { Database } from '../../../utils/database.js';
+
+import { replicate } from '../../../../src/steps/incremental/incremental-updated-at.js';
+
+// eslint-disable-next-line n/no-process-env
+const SOURCE_DATABASE_URL = process.env.SOURCE_DATABASE_URL || 'postgres://pix@localhost:5432/replication_source';
+// eslint-disable-next-line n/no-process-env
+const TARGET_DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
+
+function toDatabaseConfig(databaseUrl) {
+  const { user, host, port, database } = pgUrlParser(databaseUrl);
+  return { serverUrl: `postgres://${user}@${host}:${port}`, databaseName: database };
+}
+
+const sourceDatabaseConfig = toDatabaseConfig(SOURCE_DATABASE_URL);
+const targetDatabaseConfig = toDatabaseConfig(TARGET_DATABASE_URL);
+
+describe('Integration | Steps | incremental | incremental-updated-at.js', function() {
+
+  describe('replicate', function() {
+
+    const configuration = { SOURCE_DATABASE_URL, TARGET_DATABASE_URL };
+    const createItemsTable = 'CREATE TABLE items (id int NOT NULL PRIMARY KEY, label varchar(255), updated_at TIMESTAMP WITH TIME ZONE NOT NULL)';
+
+    let sourceDatabase;
+    let targetDatabase;
+
+    beforeEach(async function() {
+      sourceDatabase = await Database.create(sourceDatabaseConfig);
+      targetDatabase = await Database.create(targetDatabaseConfig);
+      await sourceDatabase.runSql(createItemsTable);
+      await targetDatabase.runSql(createItemsTable);
+    });
+
+    it('should insert rows created in source since last replication', async function() {
+      // given
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'b\', \'2026-01-02\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');
+
+      // when
+      await replicate(configuration, 'items');
+
+      // then
+      const rows = await targetDatabase.runSql('SELECT id, label FROM items ORDER BY id');
+      expect(rows).to.equal('1|a\n2|b');
+    });
+
+    it('should update rows modified in source since last replication', async function() {
+      // given
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'b-modified\', \'2026-01-03\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'b\', \'2026-01-02\')');
+
+      // when
+      await replicate(configuration, 'items');
+
+      // then
+      const rows = await targetDatabase.runSql('SELECT id, label, updated_at = \'2026-01-03\' FROM items ORDER BY id');
+      expect(rows).to.equal('1|a|f\n2|b-modified|t');
+    });
+
+    it('should not copy rows updated before last replication minus safety margin', async function() {
+      // given
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a-not-replicated\', \'2026-01-01 22:59\'), (2, \'b-replicated\', \'2026-01-01 23:00\'), (3, \'c\', \'2026-01-02\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01 22:59\'), (2, \'b\', \'2026-01-01 23:00\'), (3, \'c\', \'2026-01-02\')');
+
+      // when
+      await replicate(configuration, 'items');
+
+      // then
+      const rows = await targetDatabase.runSql('SELECT id, label FROM items ORDER BY id');
+      expect(rows).to.equal('1|a\n2|b-replicated\n3|c');
+    });
+
+    it('should still copy recent rows when target contains a row updated in the future', async function() {
+      // given
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2099-01-01\'), (2, \'b-modified\', now())');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2099-01-01\'), (2, \'b\', \'2026-01-01\')');
+
+      // when
+      await replicate(configuration, 'items');
+
+      // then
+      const rows = await targetDatabase.runSql('SELECT id, label FROM items ORDER BY id');
+      expect(rows).to.equal('1|a\n2|b-modified');
+    });
+
+    it('should throw if table is empty on target', async function() {
+      // given
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');
+
+      // when
+      const promise = replicate(configuration, 'items');
+
+      // then
+      return expect(promise).to.be.rejectedWith('items table must not be empty on target database');
+    });
+
+    it('should throw if columns differ between source and target', async function() {
+      // given
+      await sourceDatabase.runSql('DROP TABLE items', 'CREATE TABLE items (id int NOT NULL PRIMARY KEY, updated_at TIMESTAMP WITH TIME ZONE NOT NULL, label varchar(255))');
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'2026-01-01\', \'a\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');
+
+      // when
+      const promise = replicate(configuration, 'items');
+
+      // then
+      return expect(promise).to.be.rejectedWith('items columns differ between source and target');
+    });
+
+    it('should throw and leave target untouched if table has no primary key on target', async function() {
+      // given
+      await targetDatabase.runSql('ALTER TABLE items DROP CONSTRAINT items_pkey');
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'b\', \'2026-01-02\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');
+
+      // when
+      const promise = replicate(configuration, 'items');
+
+      // then
+      await expect(promise).to.be.rejected;
+      const rows = await targetDatabase.runSql('SELECT id, label FROM items ORDER BY id');
+      expect(rows).to.equal('1|a');
+    });
+
+  });
+});
