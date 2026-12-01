@@ -1,7 +1,7 @@
 'use strict';
 
 import { execa } from 'execa';
-import { execStdOut, transform } from '../../exec.js';
+import { execStdOut } from '../../exec.js';
 import { logger } from '../../logger.js';
 import { escapeSQLIdentifier } from './utils.js';
 
@@ -72,7 +72,7 @@ async function replicate(configuration, table) {
 
   const subprocess = execa({ all: true })`psql ${upsertFromStdInArgs}`;
   const { stdout: upsertStdout } = await execa({
-    stdin: 'ignore', stdout: [transform], stderr: 'inherit',
+    stdin: 'ignore', stderr: 'inherit',
     buffer: false,
   })`psql ${copyToStdOutArgs}`
     .pipe(subprocess);

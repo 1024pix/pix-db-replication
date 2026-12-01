@@ -47,5 +47,4 @@ export {
   execStdOut,
   execShell,
   exec,
-  transform,
 };

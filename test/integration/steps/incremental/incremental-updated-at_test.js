@@ -102,6 +102,19 @@ describe('Integration | Steps | incremental | incremental-updated-at.js', functi
       return expect(promise).to.be.rejectedWith('items has no updatedAt or updated_at column');
     });
 
+    it('should copy values unchanged even if they look like database credentials', async function() {
+      // given
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'postgres://alice:secret@host/db\', \'2026-01-02\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');
+
+      // when
+      await replicate(configuration, 'items');
+
+      // then
+      const isUnchanged = await targetDatabase.runSql('SELECT label = \'postgres://alice:secret@host/db\' FROM items WHERE id = 2');
+      expect(isUnchanged).to.equal('t');
+    });
+
     it('should update rows modified in source since last replication', async function() {
       // given
       await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'b-modified\', \'2026-01-03\')');
