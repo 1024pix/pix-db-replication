@@ -7,14 +7,14 @@ import { escapeSQLIdentifier } from './utils.js';
 
 const UPDATED_AT_SAFETY_MARGIN = '1 hour';
 
-async function getMaxUpdatedAt(databaseUrl, table) {
+async function getMaxUpdatedAt(databaseUrl, table, updatedAtColumn) {
   const output = await execStdOut('psql', [
     databaseUrl,
     '--quiet',
     '--tuples-only',
     '--no-align',
     '--command', 'SET datestyle = ISO',
-    '--command', `SELECT MAX("updatedAt"), MAX("updatedAt") FILTER (WHERE "updatedAt" <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
+    '--command', `SELECT MAX(${updatedAtColumn}), MAX(${updatedAtColumn}) FILTER (WHERE ${updatedAtColumn} <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
   ]);
   const [lastUpdatedAt, threshold] = output.split('|');
   return { lastUpdatedAt, threshold };
@@ -31,23 +31,35 @@ async function getColumns(databaseUrl, table) {
 }
 
 async function replicate(configuration, table) {
-  const { lastUpdatedAt: lastUpdatedAtBeforeReplication, threshold } = await getMaxUpdatedAt(configuration.TARGET_DATABASE_URL, table);
-  if (!lastUpdatedAtBeforeReplication) {
-    throw new Error(`${table} table must not be empty on target database`);
-  }
-
   const targetColumns = await getColumns(configuration.TARGET_DATABASE_URL, table);
+  if (!targetColumns) {
+    throw new Error(`${table} table not found on target database`);
+  }
   const sourceColumns = await getColumns(configuration.SOURCE_DATABASE_URL, table);
   if (targetColumns !== sourceColumns) {
     throw new Error(`${table} columns differ between source and target`);
   }
-  const columns = targetColumns.split('\n').map(escapeSQLIdentifier);
+  const columnNames = targetColumns.split('\n');
+  const updatedAtColumnNames = ['updatedAt', 'updated_at'].filter((name) => columnNames.includes(name));
+  if (updatedAtColumnNames.length === 0) {
+    throw new Error(`${table} has no updatedAt or updated_at column`);
+  }
+  if (updatedAtColumnNames.length > 1) {
+    throw new Error(`${table} has both updatedAt and updated_at columns`);
+  }
+  const updatedAtColumn = escapeSQLIdentifier(updatedAtColumnNames[0]);
+  const columns = columnNames.map(escapeSQLIdentifier);
   const tableIdentifier = escapeSQLIdentifier(table);
+
+  const { lastUpdatedAt: lastUpdatedAtBeforeReplication, threshold } = await getMaxUpdatedAt(configuration.TARGET_DATABASE_URL, table, updatedAtColumn);
+  if (!lastUpdatedAtBeforeReplication) {
+    throw new Error(`${table} table must not be empty on target database`);
+  }
 
   const copyToStdOutArgs = [
     configuration.SOURCE_DATABASE_URL,
     '--command',
-    `\\copy (SELECT * FROM ${tableIdentifier} WHERE "updatedAt" >= '${threshold}') to stdout`,
+    `\\copy (SELECT * FROM ${tableIdentifier} WHERE ${updatedAtColumn} >= '${threshold}') to stdout`,
   ];
   const upsertFromStdInArgs = [
     configuration.TARGET_DATABASE_URL,
@@ -66,7 +78,7 @@ async function replicate(configuration, table) {
     .pipe(subprocess);
 
   const totalRecordsUpserted = parseInt(upsertStdout.match(/INSERT 0 (\d+)/)[1]);
-  const { lastUpdatedAt: lastUpdatedAtAfterReplication } = await getMaxUpdatedAt(configuration.TARGET_DATABASE_URL, table);
+  const { lastUpdatedAt: lastUpdatedAtAfterReplication } = await getMaxUpdatedAt(configuration.TARGET_DATABASE_URL, table, updatedAtColumn);
 
   logger.info(
     {
