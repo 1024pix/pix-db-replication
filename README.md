@@ -304,7 +304,8 @@ node -e "require('./src/steps/learning-content').run(require ('./src/config/extr
   Pix. Vous pouvez changer la source de données en modifiant la variable d'environnement `SOURCE_DATABASE_URL`
   - aucune table n'est configurée en incremental (la base destination étant vide au départ). Après une 1ère réplication
   complète, il est possible d'ajouter une configuration incrémentale sur certaines tables en modifiant la variable 
-  d'environnement `BACKUP_MODE` (ex : `"answers":"incremental"` et `"knowledge-elements":"incremental"`)
+  d'environnement `BACKUP_MODE` (ex : `"answers":"incremental"` et `"knowledge-elements":"incremental"`).
+  Le mode `"incremental-updated-at"` réplique aussi les lignes modifiées en se basant sur la colonne `updated_at` (voir `sample.env`)
 
 - Déterminer le nom de l'application de RA Scalingo de db-replication
 
