@@ -52,6 +52,56 @@ describe('Integration | Steps | incremental | incremental-updated-at.js', functi
       expect(rows).to.equal('1|a\n2|b');
     });
 
+    it('should replicate using updated_at column when table has no updatedAt column', async function() {
+      // given
+      for (const database of [sourceDatabase, targetDatabase]) {
+        await database.runSql('ALTER TABLE items RENAME COLUMN "updatedAt" TO updated_at');
+      }
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'b-modified\', \'2026-01-03\'), (3, \'c\', \'2026-01-03\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'b\', \'2026-01-02\')');
+
+      // when
+      await replicate(configuration, 'items');
+
+      // then
+      const rows = await targetDatabase.runSql('SELECT id, label FROM items ORDER BY id');
+      expect(rows).to.equal('1|a\n2|b-modified\n3|c');
+    });
+
+    it('should throw if table has both updatedAt and updated_at columns', async function() {
+      // given
+      for (const database of [sourceDatabase, targetDatabase]) {
+        await database.runSql('ALTER TABLE items ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE');
+      }
+
+      // when
+      const promise = replicate(configuration, 'items');
+
+      // then
+      return expect(promise).to.be.rejectedWith('items has both updatedAt and updated_at columns');
+    });
+
+    it('should throw if table does not exist on target', async function() {
+      // when
+      const promise = replicate(configuration, 'unknown');
+
+      // then
+      return expect(promise).to.be.rejectedWith('unknown table not found on target database');
+    });
+
+    it('should throw if table has neither updatedAt nor updated_at column', async function() {
+      // given
+      for (const database of [sourceDatabase, targetDatabase]) {
+        await database.runSql('ALTER TABLE items DROP COLUMN "updatedAt"');
+      }
+
+      // when
+      const promise = replicate(configuration, 'items');
+
+      // then
+      return expect(promise).to.be.rejectedWith('items has no updatedAt or updated_at column');
+    });
+
     it('should update rows modified in source since last replication', async function() {
       // given
       await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\'), (2, \'b-modified\', \'2026-01-03\')');
