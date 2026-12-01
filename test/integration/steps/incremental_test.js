@@ -245,6 +245,19 @@ describe('Integration | Steps | incremental.js', function() {
         expect(rows).to.equal('1|a\n2|b-replicated\n3|c');
       });
 
+      it('should still copy recent rows when target contains a row updated in the future', async function() {
+        // given
+        await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2099-01-01\'), (2, \'b-modified\', now())');
+        await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2099-01-01\'), (2, \'b\', \'2026-01-01\')');
+
+        // when
+        await run(configuration);
+
+        // then
+        const rows = await targetDatabase.runSql('SELECT id, label FROM items ORDER BY id');
+        expect(rows).to.equal('1|a\n2|b-modified');
+      });
+
       it('should throw if table is empty on target', async function() {
         // given
         await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');

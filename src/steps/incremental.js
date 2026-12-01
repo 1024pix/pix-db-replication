@@ -26,6 +26,7 @@ async function run(configuration) {
 
   logger.info('Start incremental replication');
 
+  // incremental by max(id)
   const tablesAndLastRecordIndex = [];
   for (const table of incrementalTables) {
     const req = `SELECT MAX(id) FROM "${table}"`;
@@ -103,6 +104,7 @@ async function run(configuration) {
     );
   }
 
+  // incremental by updated_at
   for (const table of incrementalUpdatedAtTables) {
     await replicateByUpdatedAt(configuration, table);
   }
@@ -117,7 +119,7 @@ async function getMaxUpdatedAt(databaseUrl, table) {
     '--tuples-only',
     '--no-align',
     '--command', 'SET datestyle = ISO',
-    '--command', `SELECT MAX(updated_at), MAX(updated_at) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
+    '--command', `SELECT MAX(updated_at), LEAST(MAX(updated_at), now()) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
   ]);
   const [lastUpdatedAt, threshold] = output.split('|');
   return { lastUpdatedAt, threshold };
