@@ -55,7 +55,7 @@ describe('Integration | Steps | incremental | index.js', function() {
         for (const database of [sourceDatabase, targetDatabase]) {
           await database.runSql(
             'CREATE TABLE logs (id int NOT NULL PRIMARY KEY)',
-            'CREATE TABLE items (id int NOT NULL PRIMARY KEY, label varchar(255), updated_at TIMESTAMP WITH TIME ZONE NOT NULL)',
+            'CREATE TABLE items (id int NOT NULL PRIMARY KEY, label varchar(255), "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL)',
           );
         }
         await sourceDatabase.runSql('INSERT INTO logs VALUES (1), (2)', 'INSERT INTO items VALUES (1, \'a-modified\', \'2026-01-02\')');

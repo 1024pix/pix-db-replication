@@ -14,7 +14,7 @@ async function getMaxUpdatedAt(databaseUrl, table) {
     '--tuples-only',
     '--no-align',
     '--command', 'SET datestyle = ISO',
-    '--command', `SELECT MAX(updated_at), MAX(updated_at) FILTER (WHERE updated_at <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
+    '--command', `SELECT MAX("updatedAt"), MAX("updatedAt") FILTER (WHERE "updatedAt" <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
   ]);
   const [lastUpdatedAt, threshold] = output.split('|');
   return { lastUpdatedAt, threshold };
@@ -47,7 +47,7 @@ async function replicate(configuration, table) {
   const copyToStdOutArgs = [
     configuration.SOURCE_DATABASE_URL,
     '--command',
-    `\\copy (SELECT * FROM ${tableIdentifier} WHERE updated_at >= '${threshold}') to stdout`,
+    `\\copy (SELECT * FROM ${tableIdentifier} WHERE "updatedAt" >= '${threshold}') to stdout`,
   ];
   const upsertFromStdInArgs = [
     configuration.TARGET_DATABASE_URL,

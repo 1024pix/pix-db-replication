@@ -27,7 +27,7 @@ describe('Integration | Steps | incremental | incremental-updated-at.js', functi
   describe('replicate', function() {
 
     const configuration = { SOURCE_DATABASE_URL, TARGET_DATABASE_URL };
-    const createItemsTable = 'CREATE TABLE items (id int NOT NULL PRIMARY KEY, label varchar(255), updated_at TIMESTAMP WITH TIME ZONE NOT NULL)';
+    const createItemsTable = 'CREATE TABLE items (id int NOT NULL PRIMARY KEY, label varchar(255), "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL)';
 
     let sourceDatabase;
     let targetDatabase;
@@ -61,7 +61,7 @@ describe('Integration | Steps | incremental | incremental-updated-at.js', functi
       await replicate(configuration, 'items');
 
       // then
-      const rows = await targetDatabase.runSql('SELECT id, label, updated_at = \'2026-01-03\' FROM items ORDER BY id');
+      const rows = await targetDatabase.runSql('SELECT id, label, "updatedAt" = \'2026-01-03\' FROM items ORDER BY id');
       expect(rows).to.equal('1|a|f\n2|b-modified|t');
     });
 
@@ -104,7 +104,7 @@ describe('Integration | Steps | incremental | incremental-updated-at.js', functi
 
     it('should throw if columns differ between source and target', async function() {
       // given
-      await sourceDatabase.runSql('DROP TABLE items', 'CREATE TABLE items (id int NOT NULL PRIMARY KEY, updated_at TIMESTAMP WITH TIME ZONE NOT NULL, label varchar(255))');
+      await sourceDatabase.runSql('DROP TABLE items', 'CREATE TABLE items (id int NOT NULL PRIMARY KEY, "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL, label varchar(255))');
       await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'2026-01-01\', \'a\')');
       await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');
 
