@@ -47,7 +47,10 @@ jobs:
       - restore_cache:
           keys:
             - v1-api-npm-{{ checksum "cachekey" }}
-      - run: npm ci
+      - run:
+          command: npm ci
+          environment:
+            NODE_JQ_SKIP_INSTALL_BINARY: 'true'
       - save_cache:
           key: v1-api-npm-{{ checksum "cachekey" }}
           paths:
