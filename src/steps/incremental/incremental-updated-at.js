@@ -14,7 +14,7 @@ async function getMaxUpdatedAt(databaseUrl, table) {
     '--tuples-only',
     '--no-align',
     '--command', 'SET datestyle = ISO',
-    '--command', `SELECT MAX(updated_at), LEAST(MAX(updated_at), now()) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
+    '--command', `SELECT MAX(updated_at), MAX(updated_at) FILTER (WHERE updated_at <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
   ]);
   const [lastUpdatedAt, threshold] = output.split('|');
   return { lastUpdatedAt, threshold };

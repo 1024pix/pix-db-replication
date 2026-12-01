@@ -78,10 +78,10 @@ describe('Integration | Steps | incremental | incremental-updated-at.js', functi
       expect(rows).to.equal('1|a\n2|b-replicated\n3|c');
     });
 
-    it('should still copy recent rows when target contains a row updated in the future', async function() {
+    it('should ignore rows updated in the future when computing last replication', async function() {
       // given
-      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2099-01-01\'), (2, \'b-modified\', now())');
-      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2099-01-01\'), (2, \'b\', \'2026-01-01\')');
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2099-01-01\'), (2, \'b-modified\', now() - interval \'1 day\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2099-01-01\'), (2, \'b\', now() - interval \'2 days\')');
 
       // when
       await replicate(configuration, 'items');
