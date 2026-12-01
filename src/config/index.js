@@ -16,6 +16,7 @@ const repeatableJobOptions = {
 
 const REPLICATION_MODE = {
   INCREMENTAL: 'incremental',
+  INCREMENTAL_UPDATED_AT: 'incremental-updated-at',
   TO_EXCLUDE: 'none',
 };
 

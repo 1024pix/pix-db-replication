@@ -42,7 +42,7 @@ async function updateData(configuration) {
 function _getTablesToNotBeEnriched(configuration) {
   const tablePairs = toPairs(configuration.BACKUP_MODE);
   return tablePairs
-    .filter(([_, mode]) => mode === 'incremental' || mode === 'none')
+    .filter(([_, mode]) => mode === 'incremental' || mode === 'incremental-updated-at' || mode === 'none')
     .map(([tableName, _]) => tableName);
 }
 
