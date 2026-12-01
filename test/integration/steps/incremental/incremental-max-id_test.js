@@ -159,6 +159,24 @@ describe('Integration | Steps | incremental | incremental-max-id.js', function()
 
       });
 
+      it('should copy values unchanged even if they look like database credentials', async function() {
+        // given
+        const sourceDatabase = await Database.create(sourceDatabaseConfig);
+        const targetDatabase = await Database.create(targetDatabaseConfig);
+        for (const database of [sourceDatabase, targetDatabase]) {
+          await database.runSql('CREATE TABLE items (id int NOT NULL PRIMARY KEY, label text)');
+        }
+        await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\'), (2, \'postgres://alice:secret@host/db\')');
+        await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\')');
+
+        // when
+        await replicate({ SOURCE_DATABASE_URL, TARGET_DATABASE_URL }, 'items');
+
+        // then
+        const isUnchanged = await targetDatabase.runSql('SELECT label = \'postgres://alice:secret@host/db\' FROM items WHERE id = 2');
+        expect(isUnchanged).to.equal('t');
+      });
+
     });
 
   });
