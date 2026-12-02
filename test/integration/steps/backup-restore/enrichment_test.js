@@ -37,7 +37,6 @@ describe('Integration | Steps | Backup restore | enrichment.js', function() {
         database.dropDatabase();
       });
 
-      // eslint-disable-next-line mocha/no-setup-in-describe
       [
         {
           mode: 'none',

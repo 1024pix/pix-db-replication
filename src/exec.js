@@ -18,7 +18,7 @@ async function execStdOut(cmd, args) {
     const { stdout } = await execa({ stdout: [transform], stderr: 'inherit' })`${cmd} ${args}`;
     return stdout;
   } catch (error) {
-    throw new Error(sanitizeCredentials(error.shortMessage));
+    throw new Error(sanitizeCredentials(error.shortMessage), { cause: error });
   }
 }
 
@@ -27,7 +27,7 @@ async function execShell(cmdline) {
     const { stdout } = await execa({ stdout: [transform], stderr: 'inherit', shell: true })`${cmdline}`;
     return stdout;
   } catch (error) {
-    throw new Error(sanitizeCredentials(error.shortMessage));
+    throw new Error(sanitizeCredentials(error.shortMessage), { cause: error });
   }
 }
 
@@ -37,9 +37,9 @@ async function exec(cmd, args, timeout) {
     return stdout;
   } catch (error) {
     if (error.timedOut) {
-      throw new Error(sanitizeCredentials(`Command timed out after ${timeout / 1000}s: ${cmd} ${args}`));
+      throw new Error(sanitizeCredentials(`Command timed out after ${timeout / 1000}s: ${cmd} ${args}`), { cause: error });
     }
-    throw new Error(sanitizeCredentials(error.shortMessage));
+    throw new Error(sanitizeCredentials(error.shortMessage), { cause: error });
   }
 }
 

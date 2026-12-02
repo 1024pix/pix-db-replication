@@ -19,7 +19,7 @@ export async function* streamLearningContent(configuration) {
     }
 
     yield* streamToIterable(response.body
-      .pipeThrough(new TextDecoderStream()) // eslint-disable-line n/no-unsupported-features/node-builtins
+      .pipeThrough(new TextDecoderStream())
       .pipeThrough(parseJsonStream(undefined, { multi: true })));
   } catch (err) {
     logger.error({ err, url }, 'Error while fetching learning content');
