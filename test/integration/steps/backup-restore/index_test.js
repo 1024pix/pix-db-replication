@@ -67,6 +67,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
             'answers': 'incremental',
           },
           PG_RESTORE_JOBS: 1,
+          PG_DUMP_COMPRESS_MODE: 'gzip',
         };
         sourceDatabase = await Database.create(sourceDatabaseConfig);
         await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });

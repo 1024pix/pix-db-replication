@@ -41,6 +41,7 @@ const extractConfigurationFromEnvironmentVariable = function() {
     MAX_ATTEMPT_NB: extractInteger(process.env.MAX_ATTEMPT_NB) || 10,
     DROP_TIMEOUT_MS: extractInteger(process.env.DROP_TIMEOUT_MS) || 5 * 60 * 1000, // timeout for drop commands - 5min by default
     PG_RESTORE_JOBS: extractInteger(process.env.PG_RESTORE_JOBS) || 4,
+    PG_DUMP_COMPRESS_MODE: process.env.PG_DUMP_COMPRESS_MODE,
     PAGE_CACHE_DROP_INTERVAL_MS: extractIntegerWithDefault(process.env.PAGE_CACHE_DROP_INTERVAL_MS, 10 * 1000), // 0 pour désactiver
     RESTORE_FK_CONSTRAINTS: process.env.RESTORE_FK_CONSTRAINTS || 'true',
     BACKUP_MODE,
