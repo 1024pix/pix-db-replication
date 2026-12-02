@@ -35,12 +35,16 @@ export default [
     }
   },
   ...eslintPluginYml.configs["flat/recommended"],
-  mochaPlugin.configs.flat.recommended,
   {
+    ...mochaPlugin.configs.recommended,
+    files: ["**/*.js"],
+  },
+  {
+    files: ["**/*.js"],
     rules: {
       "mocha/no-exclusive-tests": ["error"],
       "mocha/no-identical-title": ["error"],
-      "mocha/no-skipped-tests": ["error"],
+      "mocha/no-pending-tests": ["error"],
     }
   },
   nodePlugin.configs["flat/recommended"],

@@ -75,7 +75,6 @@ describe('Integration | Steps | incremental.js', function() {
 
     context('when incremental restore is enabled', function() {
 
-      // eslint-disable-next-line mocha/no-setup-in-describe
       [
         {
           name: 'answers',
@@ -96,7 +95,7 @@ describe('Integration | Steps | incremental.js', function() {
           let sourceDatabase = await Database.create(sourceDatabaseConfig);
           const backupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
 
-          let targetDatabase = await Database.create(targetDatabaseConfig);
+          await Database.create(targetDatabaseConfig);
 
           // TODO: do not use production code to setup environment
           const firstDayConfiguration = { BACKUP_MODE: { [name]: 'none' }, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
@@ -108,7 +107,7 @@ describe('Integration | Steps | incremental.js', function() {
           sourceDatabase = await Database.create(sourceDatabaseConfig);
           await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
 
-          targetDatabase = await Database.create(targetDatabaseConfig);
+          const targetDatabase = await Database.create(targetDatabaseConfig);
           await createAndFillDatabase(targetDatabase, targetDatabaseConfig, { createTablesNotToBeImported: true });
           await targetDatabase.runSql(`DELETE FROM "${name}"`);
 
