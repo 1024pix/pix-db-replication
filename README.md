@@ -109,7 +109,7 @@ Installez le dépôt
 ``` bash
 git clone git@github.com:1024pix/pix-db-replication.git && cd pix-db-replication
 nvm use
-npm run preinstall
+npm run install
 ```
 
 Démarrer le serveur de BDD
