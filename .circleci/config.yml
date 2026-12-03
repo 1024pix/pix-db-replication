@@ -87,9 +87,6 @@ jobs:
             done
             echo Failed waiting for Postgres && exit 1
       - run:
-          command: |
-            npm run preinstall
-      - run:
           name: Lint
           command: npm run lint
       - run:
