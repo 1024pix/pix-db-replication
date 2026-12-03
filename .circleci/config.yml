@@ -52,28 +52,27 @@ jobs:
           key: v1-api-npm-{{ checksum "cachekey" }}
           paths:
             - ~/.npm
-      - run :
-          name : Add PG package key
+      - run:
+          name: Add PG package key
           command: |
             wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
-      - run :
-          name : Add PG package
-          command:
-            echo "deb http://apt.postgresql.org/pub/repos/apt/ `lsb_release -cs`-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-      - run :
-          name : Refresh package cache
+      - run:
+          name: Add PG package
+          command: echo "deb http://apt.postgresql.org/pub/repos/apt/ `lsb_release -cs`-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+      - run:
+          name: Refresh package cache
           command: |
             sudo apt update
-      - run :
-          name : Install PostgreSQL client package
+      - run:
+          name: Install PostgreSQL client package
           command: |
             sudo apt install postgresql-client-17
-      - run :
-          name : Checking pg_dump version
+      - run:
+          name: Checking pg_dump version
           command: |
             pg_dump --version
-      - run :
-          name : Checking pg_restore version
+      - run:
+          name: Checking pg_restore version
           command: |
             pg_restore --version
       - run:
@@ -91,10 +90,9 @@ jobs:
           command: npm run lint
       - run:
           name: Test
-          command: npm run test
+          command: npm run test -- --reporter-option=showRelativePaths --reporter-option output=/home/circleci/test-results/test-results.xml
           environment:
-            MOCHA_FILE: /home/circleci/test-results/test-results.[hash].xml
-            MOCHA_REPORTER: mocha-junit-reporter
+            MOCHA_REPORTER: xunit
       - store_test_results:
           path: /home/circleci/test-results
       - store_artifacts:
