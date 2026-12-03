@@ -1,7 +1,5 @@
 import 'dotenv/config';
-import * as Sentry from '@sentry/node';
 import Queue from 'bull';
-import { initSentry } from './sentry-init.js';
 import { logger } from './logger.js';
 import { pgclientSetup } from './setup.js';
 import * as steps from './steps/index.js';
@@ -16,7 +14,8 @@ main()
   .catch(async (error) => {
     Sentry.captureException(error);
     logger.error(error);
-    await _flushSentryAndExit();
+    // eslint-disable-next-line n/no-process-exit
+    process.exit(1);
   });
 
 async function main() {
@@ -68,7 +67,8 @@ async function _setInterruptedJobsAsFailed() {
 
 async function _exitOnSignal(signal) {
   logger.info(`Received signal ${signal}.`);
-  await _flushSentryAndExit();
+  // eslint-disable-next-line n/no-process-exit
+  process.exit(1);
 }
 
 process.on('uncaughtException', () => {
@@ -109,11 +109,4 @@ function _addQueueEventsListeners(queue) {
     .on('failed', function(job, err) {
       logger.error(`Failed job in ${queue.name}: ${job.id} ${err} (Number of attempts: ${job.attemptsMade}/${job.opts.attempts})`);
     });
-}
-
-async function _flushSentryAndExit() {
-  const TIMEOUT = 2000;
-  await Sentry.close(TIMEOUT);
-  // eslint-disable-next-line n/no-process-exit
-  process.exit(1);
 }
