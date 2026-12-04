@@ -12,14 +12,12 @@ const notificationQueue = _createQueue('Notification queue');
 
 main()
   .catch(async (error) => {
-    Sentry.captureException(error);
     logger.error(error);
     // eslint-disable-next-line n/no-process-exit
     process.exit(1);
   });
 
 async function main() {
-  await initSentry(configuration);
   await pgclientSetup(configuration);
 
   replicationQueue.process(async function() {
