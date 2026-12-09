@@ -52,6 +52,11 @@ async function replicate(configuration, table) {
   const columns = columnNames.map(escapeSQLIdentifier);
   const tableIdentifier = escapeSQLIdentifier(table);
 
+  logger.info(
+    { table_name: table },
+    `Start incremental by ${updatedAtColumn} for ${table}`,
+  );
+
   const { lastUpdatedAt: lastUpdatedAtBeforeReplication, threshold } = await getMaxUpdatedAt(configuration.TARGET_DATABASE_URL, table, updatedAtColumn);
   if (!lastUpdatedAtBeforeReplication) {
     throw new Error(`${table} table must not be empty on target database`);

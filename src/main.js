@@ -21,12 +21,17 @@ async function main() {
   await pgclientSetup(configuration);
 
   replicationQueue.process(async function() {
-    await steps.backupRestore(configuration);
-    incrementalReplicationQueue.add({}, jobOptions);
-  });
+    const results = await Promise.allSettled([
+      steps.backupRestore(configuration),
+      steps.incremental(configuration),
+    ]);
 
-  incrementalReplicationQueue.process(async function() {
-    await steps.incremental(configuration);
+    const errors = results.filter(({ status }) => status === 'rejected').map(({ reason }) => reason);
+    for (const error of errors) {
+      logger.error(error);
+    }
+    if (errors.length > 0) throw errors[0];
+
     learningContentReplicationQueue.add({}, jobOptions);
   });
 
