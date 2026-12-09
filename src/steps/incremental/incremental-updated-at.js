@@ -8,13 +8,14 @@ import { escapeSQLIdentifier } from './utils.js';
 const UPDATED_AT_SAFETY_MARGIN = '1 hour';
 
 async function getMaxUpdatedAt(databaseUrl, table, updatedAtColumn) {
+  const tableIdentifier = escapeSQLIdentifier(table);
   const output = await execStdOut('psql', [
     databaseUrl,
     '--quiet',
     '--tuples-only',
     '--no-align',
     '--command', 'SET datestyle = ISO',
-    '--command', `SELECT MAX(${updatedAtColumn}), MAX(${updatedAtColumn}) FILTER (WHERE ${updatedAtColumn} <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}' FROM ${escapeSQLIdentifier(table)}`,
+    '--command', `SELECT (SELECT MAX(${updatedAtColumn}) FROM ${tableIdentifier}), (SELECT MAX(${updatedAtColumn}) FROM ${tableIdentifier} WHERE ${updatedAtColumn} <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}'`,
   ]);
   const [lastUpdatedAt, threshold] = output.split('|');
   return { lastUpdatedAt, threshold };
