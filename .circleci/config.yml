@@ -30,7 +30,7 @@ workflows:
 executors:
   node-postgres:
     docker:
-      - image: cimg/node:26.13.1
+      - image: cimg/node:26.14.0
       - image: postgres:17-alpine
         environment:
           POSTGRES_USER: postgres
