@@ -13,6 +13,7 @@ import { createViewForMissingTables } from './create-views-for-missing-tables.js
 
 const RESTORE_LIST_FILENAME = 'restore.list';
 const BACKUP_FILENAME = './dump.pgsql';
+const DROP_CLIENT_TIMEOUT_MARGIN_MS = 30 * 1000;
 
 async function dropCurrentObjects(configuration) {
   const tablesToKeep = getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL, REPLICATION_MODE.INCREMENTAL_UPDATED_AT, REPLICATION_MODE.TO_EXCLUDE]);
@@ -22,16 +23,26 @@ async function dropCurrentObjects(configuration) {
   else return exec('psql', [configuration.DATABASE_URL, ' --echo-all', '--set', 'ON_ERROR_STOP=on', '--command', 'DROP OWNED BY CURRENT_USER CASCADE']);
 }
 
+async function execDropWithTimeout(databaseUrl, dropQuery, timeout) {
+  return exec('psql', [
+    databaseUrl,
+    '--set', 'ON_ERROR_STOP=on',
+    '--echo-all',
+    '--command', `SET statement_timeout = ${timeout ?? 0}`,
+    '--command', dropQuery,
+  ], timeout && timeout + DROP_CLIENT_TIMEOUT_MARGIN_MS);
+}
+
 async function dropCurrentObjectsExceptTables(databaseUrl, tableNames, timeout) {
   const tableNamesForQuery = tableNames.map((tableName) => tableName.includes('*') ? `(${tableName.replace('*', '.*')})` : `(${tableName})`).join('|');
   const dropTableQuery = await execStdOut('psql', [databaseUrl, '--tuples-only', '--command', `select string_agg('drop table "' || tablename || '" CASCADE', '; ') from pg_tables where schemaname = 'public' and tablename !~ '^(${tableNamesForQuery})$';`]);
-  await exec('psql', [databaseUrl, '--set', 'ON_ERROR_STOP=on', '--echo-all', '--command', dropTableQuery], timeout);
+  await execDropWithTimeout(databaseUrl, dropTableQuery, timeout);
   const dropEnumQuery = await execStdOut('psql', [databaseUrl, '--tuples-only', '--command', 'select string_agg(\'drop type "\' || typname || \'"\', \'; \') from (select distinct t.typname from pg_type t join pg_enum e on t.oid = e.enumtypid join pg_namespace as n on t.typnamespace = n.oid where n.nspname = \'public\') as typenames;']);
-  await exec('psql', [databaseUrl, '--set', 'ON_ERROR_STOP=on', '--echo-all', '--command', dropEnumQuery], timeout);
+  await execDropWithTimeout(databaseUrl, dropEnumQuery, timeout);
   const dropViews = await execStdOut('psql', [databaseUrl, '--tuples-only', '--command', 'select string_agg(\'drop view "\' || viewname || \'"\', \'; \') FROM pg_views where viewowner=current_user']);
-  await exec('psql', [databaseUrl, '--set', 'ON_ERROR_STOP=on', '--echo-all', '--command', dropViews], timeout);
+  await execDropWithTimeout(databaseUrl, dropViews, timeout);
   const dropFunction = await execStdOut('psql', [databaseUrl, '--tuples-only', '--command', 'select string_agg(\'drop function "\' || proname || \'"\', \'; \') FROM pg_proc pp INNER JOIN pg_roles pr ON pp.proowner = pr.oid WHERE pr.rolname = current_user ']);
-  return exec('psql', [databaseUrl, '--set', 'ON_ERROR_STOP=on', '--echo-all', '--command', dropFunction], timeout);
+  return execDropWithTimeout(databaseUrl, dropFunction, timeout);
 }
 
 async function writeListFileForReplication({ backupFile, configuration }) {
