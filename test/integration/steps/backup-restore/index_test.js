@@ -1,11 +1,12 @@
 import fs from 'fs';
+import pg from 'pg';
 import pgConnectionString from 'pg-connection-string';
 const pgUrlParser = pgConnectionString.parse;
 
 import { createBackupAndCreateEmptyDatabase, createAndFillDatabase, createBackup } from '../../test-helper.js';
 import { Database } from '../../../utils/database.js';
 
-import { expect } from '../../../test-helper.js';
+import { catchErr, expect } from '../../../test-helper.js';
 import * as steps from '../../../../src/steps/backup-restore/index.js';
 
 // CircleCI set up environment variables to access DB, so we need to read them here
@@ -649,6 +650,40 @@ describe('Integration | Steps | Backup restore | index.js', function() {
       // when
       // then
       expect(result).not.instanceOf(Error);
+    });
+
+    it('should cancel the drop on the server and release its locks when a lock is held longer than the timeout', async function() {
+      // given
+      const firstDayTargetConfiguration = { BACKUP_MODE: {}, PG_RESTORE_JOBS: 4, DATABASE_URL: targetDatabase._databaseUrl };
+      const firstDayBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+      await steps.dropObjectAndRestoreBackup(firstDayBackupFile, firstDayTargetConfiguration);
+
+      sourceDatabase = await Database.create(sourceDatabaseConfig);
+      const secondDayBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+      const secondDayTargetConfiguration = {
+        BACKUP_MODE: { 'answers': 'incremental' },
+        DATABASE_URL: targetDatabase._databaseUrl,
+        DROP_TIMEOUT_MS: 1000,
+        PG_RESTORE_JOBS: 4,
+      };
+
+      const lockHolder = new pg.Client(targetDatabase._databaseUrl);
+      await lockHolder.connect();
+      await lockHolder.query(`BEGIN; LOCK TABLE ${targetDatabaseConfig.tableName} IN ACCESS SHARE MODE`);
+
+      try {
+        // when
+        const error = await catchErr(steps.dropObjectAndRestoreBackup)(secondDayBackupFile, secondDayTargetConfiguration);
+
+        // then
+        expect(error).to.be.instanceOf(Error);
+        expect(error.message).not.to.contain('timed out');
+        const pendingDrops = await targetDatabase.runSql('SELECT COUNT(*) FROM pg_stat_activity WHERE query ILIKE \'%drop table%\' AND pid <> pg_backend_pid()');
+        expect(pendingDrops).to.equal('0');
+      } finally {
+        await lockHolder.query('ROLLBACK');
+        await lockHolder.end();
+      }
     });
   });
 
