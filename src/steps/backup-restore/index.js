@@ -10,6 +10,7 @@ import { startDroppingPageCache } from '../../page-cache.js';
 import * as enrichment from './enrichment.js';
 
 import { createViewForMissingTables } from './create-views-for-missing-tables.js';
+import { logLockHoldersOnTablesToDrop } from './lock-holders.js';
 
 const RESTORE_LIST_FILENAME = 'restore.list';
 const BACKUP_FILENAME = './dump.pgsql';
@@ -36,7 +37,12 @@ async function execDropWithTimeout(databaseUrl, dropQuery, timeout) {
 async function dropCurrentObjectsExceptTables(databaseUrl, tableNames, timeout) {
   const tableNamesForQuery = tableNames.map((tableName) => tableName.includes('*') ? `(${tableName.replace('*', '.*')})` : `(${tableName})`).join('|');
   const dropTableQuery = await execStdOut('psql', [databaseUrl, '--tuples-only', '--command', `select string_agg('drop table "' || tablename || '" CASCADE', '; ') from pg_tables where schemaname = 'public' and tablename !~ '^(${tableNamesForQuery})$';`]);
-  await execDropWithTimeout(databaseUrl, dropTableQuery, timeout);
+  try {
+    await execDropWithTimeout(databaseUrl, dropTableQuery, timeout);
+  } catch (error) {
+    await logLockHoldersOnTablesToDrop(databaseUrl, tableNamesForQuery).catch((logError) => logger.error(logError));
+    throw error;
+  }
   const dropEnumQuery = await execStdOut('psql', [databaseUrl, '--tuples-only', '--command', 'select string_agg(\'drop type "\' || typname || \'"\', \'; \') from (select distinct t.typname from pg_type t join pg_enum e on t.oid = e.enumtypid join pg_namespace as n on t.typnamespace = n.oid where n.nspname = \'public\') as typenames;']);
   await execDropWithTimeout(databaseUrl, dropEnumQuery, timeout);
   const dropViews = await execStdOut('psql', [databaseUrl, '--tuples-only', '--command', 'select string_agg(\'drop view "\' || viewname || \'"\', \'; \') FROM pg_views where viewowner=current_user']);

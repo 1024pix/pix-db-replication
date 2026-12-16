@@ -6,7 +6,8 @@ const pgUrlParser = pgConnectionString.parse;
 import { createBackupAndCreateEmptyDatabase, createAndFillDatabase, createBackup } from '../../test-helper.js';
 import { Database } from '../../../utils/database.js';
 
-import { catchErr, expect } from '../../../test-helper.js';
+import { catchErr, expect, sinon } from '../../../test-helper.js';
+import { logger } from '../../../../src/logger.js';
 import * as steps from '../../../../src/steps/backup-restore/index.js';
 
 // CircleCI set up environment variables to access DB, so we need to read them here
@@ -671,6 +672,8 @@ describe('Integration | Steps | Backup restore | index.js', function() {
       await lockHolder.connect();
       await lockHolder.query(`BEGIN; LOCK TABLE ${targetDatabaseConfig.tableName} IN ACCESS SHARE MODE`);
 
+      sinon.stub(logger, 'error');
+
       try {
         // when
         const error = await catchErr(steps.dropObjectAndRestoreBackup)(secondDayBackupFile, secondDayTargetConfiguration);
@@ -680,6 +683,10 @@ describe('Integration | Steps | Backup restore | index.js', function() {
         expect(error.message).not.to.contain('timed out');
         const pendingDrops = await targetDatabase.runSql('SELECT COUNT(*) FROM pg_stat_activity WHERE query ILIKE \'%drop table%\' AND pid <> pg_backend_pid()');
         expect(pendingDrops).to.equal('0');
+        expect(logger.error).to.have.been.calledWithMatch(
+          { lock_holders: [sinon.match({ pid: lockHolder.processID, tables: targetDatabaseConfig.tableName })] },
+          'Sessions holding locks on tables to drop',
+        );
       } finally {
         await lockHolder.query('ROLLBACK');
         await lockHolder.end();
