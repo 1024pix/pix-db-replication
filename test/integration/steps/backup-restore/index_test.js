@@ -493,6 +493,32 @@ describe('Integration | Steps | Backup restore | index.js', function() {
 
           });
 
+          it('should preserve data already present in these tables', async function() {
+
+            // given
+            database = await Database.create(databaseConfig);
+            const backupFile = await createBackupAndCreateEmptyDatabase(database, databaseConfig, { createTablesNotToBeImported: true });
+            await database.runSql('CREATE TABLE answers (id int NOT NULL PRIMARY KEY, "challengeId" CHARACTER VARYING(255) )');
+            await database.runSql('INSERT INTO answers (id, "challengeId") VALUES (42, \'existing\')');
+            const configuration = {
+              BACKUP_MODE: {
+                'knowledge-elements': 'incremental',
+                'knowledge-element-snapshots': 'incremental',
+                'answers': 'incremental',
+              },
+              RESTORE_FK_CONSTRAINTS: 'false',
+              PG_RESTORE_JOBS: 4,
+            };
+
+            // when
+            await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+
+            // then
+            const answers = await database.runSql('SELECT id || \':\' || "challengeId" FROM answers');
+            expect(answers).to.equal('42:existing');
+
+          });
+
         });
 
         context('with none mode', function() {
