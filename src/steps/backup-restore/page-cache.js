@@ -11,7 +11,7 @@ import { logger } from '../../shared/logger.js';
 // Le remède est posix_fadvise(POSIX_FADV_DONTNEED), que Node n'expose pas.
 // `dd iflag=nocache count=0` l'applique à l'intégralité du fichier.
 // DONTNEED laisse les pages dirty intactes, d'où le fdatasync préalable.
-async function dropPageCache(filePath) {
+export async function dropPageCache(filePath) {
   const fileHandle = await open(filePath, 'r');
   try {
     await fileHandle.datasync();
@@ -21,7 +21,7 @@ async function dropPageCache(filePath) {
   await exec('dd', [`if=${filePath}`, 'iflag=nocache', 'count=0', 'status=none']);
 }
 
-function startDroppingPageCache(filePath, intervalMs, dependencies = { dropPageCache }) {
+export function startDroppingPageCache(filePath, intervalMs, dependencies = { dropPageCache }) {
   if (!intervalMs) {
     logger.info(`Page cache dropping is disabled for ${filePath}`);
     return function stop() {};
@@ -52,8 +52,3 @@ function startDroppingPageCache(filePath, intervalMs, dependencies = { dropPageC
     clearInterval(timer);
   };
 }
-
-export {
-  dropPageCache,
-  startDroppingPageCache,
-};

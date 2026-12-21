@@ -9,7 +9,7 @@ function _hasIncrementalTables(incrementalTables) {
   return incrementalTables.length > 0;
 }
 
-async function run(configuration) {
+export async function run(configuration) {
   const incrementalTables = getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL]);
   const incrementalUpdatedAtTables = getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL_UPDATED_AT]);
   if (!_hasIncrementalTables(incrementalTables) && !_hasIncrementalTables(incrementalUpdatedAtTables)) {
@@ -29,7 +29,3 @@ async function run(configuration) {
 
   logger.info('Incremental replication done');
 }
-
-export {
-  run,
-};

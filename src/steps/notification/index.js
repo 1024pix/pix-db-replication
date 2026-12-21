@@ -3,7 +3,7 @@
 import axios from 'axios';
 import { logger } from '../../shared/logger.js';
 
-async function run(configuration) {
+export async function run(configuration) {
   logger.info('Start notification');
 
   for (const notification of configuration.NOTIFICATIONS) {
@@ -29,7 +29,3 @@ async function notifyUrl(notification) {
     throw (httpErr);
   }
 }
-
-export {
-  run,
-};

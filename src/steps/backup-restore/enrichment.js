@@ -5,7 +5,7 @@ import toPairs from 'lodash/toPairs.js';
 import { runDBOperation } from '../../shared/database-helper.js';
 import { logger } from '../../shared/logger.js';
 
-async function createIndexes(configuration) {
+export async function createIndexes(configuration) {
   await runDBOperation(async (client) => {
     const tablesToNotBeEnriched = _getTablesToNotBeEnriched(configuration);
     if (!tablesToNotBeEnriched.includes('knowledge-elements')) {
@@ -27,7 +27,7 @@ async function createIndexes(configuration) {
   }, configuration);
 }
 
-async function addEnrichment(configuration) {
+export async function addEnrichment(configuration) {
   try {
     logger.info('enrichment.add - Started');
     await createIndexes(configuration);
@@ -44,8 +44,3 @@ function _getTablesToNotBeEnriched(configuration) {
     .filter(([_, mode]) => mode === 'incremental' || mode === 'incremental-updated-at' || mode === 'none')
     .map(([tableName, _]) => tableName);
 }
-
-export {
-  addEnrichment,
-  createIndexes,
-};

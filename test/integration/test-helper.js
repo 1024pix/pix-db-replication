@@ -1,4 +1,4 @@
-async function createBackupAndCreateEmptyDatabase(database, databaseConfig, { createTablesNotToBeImported = false, createForeignKeys = false }) {
+export async function createBackupAndCreateEmptyDatabase(database, databaseConfig, { createTablesNotToBeImported = false, createForeignKeys = false }) {
   await createAndFillDatabase(database, databaseConfig, { createTablesNotToBeImported, createForeignKeys });
   const backupFile = await database.createBackup();
   await database.dropDatabase();
@@ -6,7 +6,7 @@ async function createBackupAndCreateEmptyDatabase(database, databaseConfig, { cr
   return backupFile;
 }
 
-async function createBackup(database, databaseConfig, {
+export async function createBackup(database, databaseConfig, {
   createTablesNotToBeImported = false,
   createForeignKeys = false,
   createFunction = false,
@@ -21,7 +21,7 @@ async function createBackup(database, databaseConfig, {
   return backupFile;
 }
 
-async function createAndFillDatabase(database, databaseConfig, {
+export async function createAndFillDatabase(database, databaseConfig, {
   createTablesNotToBeImported = false,
   createForeignKeys = false,
   createFunction = false,
@@ -110,5 +110,3 @@ async function createTestFunction(database) {
       $value$ LANGUAGE plpgsql;`,
   );
 }
-
-export { createBackupAndCreateEmptyDatabase, createAndFillDatabase, createBackup };

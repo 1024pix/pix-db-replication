@@ -1,7 +1,3 @@
-function escapeSQLIdentifier(identifier) {
+export function escapeSQLIdentifier(identifier) {
   return `"${identifier.replace(/"/g, '""')}"`;
 }
-
-export {
-  escapeSQLIdentifier,
-};

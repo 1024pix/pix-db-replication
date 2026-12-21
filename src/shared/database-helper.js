@@ -1,7 +1,7 @@
 import pg from 'pg';
 const { Client } = pg;
 
-async function runDBOperation(callback, configuration) {
+export async function runDBOperation(callback, configuration) {
   const client = new Client({
     connectionString: configuration.DATABASE_URL,
   });
@@ -12,7 +12,3 @@ async function runDBOperation(callback, configuration) {
     await client.end();
   }
 }
-
-export {
-  runDBOperation,
-};

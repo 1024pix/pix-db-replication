@@ -3,7 +3,7 @@
 import { runDBOperation } from '../../shared/database-helper.js';
 import { logger } from '../../shared/logger.js';
 
-async function createViewForMissingTables(configuration) {
+export async function createViewForMissingTables(configuration) {
   await runDBOperation(async (client) => {
     const results = await client.query('SELECT * FROM "pg_tables" WHERE "tablename" = \'schooling-registrations\'');
 
@@ -14,5 +14,3 @@ async function createViewForMissingTables(configuration) {
     }
   }, configuration);
 }
-
-export { createViewForMissingTables };

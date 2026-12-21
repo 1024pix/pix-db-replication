@@ -20,6 +20,10 @@ export default [
         {
           selector: "CallExpression[callee.object.object.name='faker'][callee.object.property.name='internet'][callee.property.name='email']",
           message: "Use only faker.internet.exampleEmail()"
+        },
+        {
+          selector: "ExportNamedDeclaration[declaration=null][source=null]",
+          message: "Export declarations inline (export function, export const) instead of using an export list"
         }
       ],
       "no-var": ["error"],
