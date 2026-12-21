@@ -27,6 +27,17 @@ async function createIndexes(configuration) {
   }, configuration);
 }
 
+async function addEnrichment(configuration) {
+  try {
+    logger.info('enrichment.add - Started');
+    await createIndexes(configuration);
+    logger.info('enrichment.add - Ended');
+  } catch (error) {
+    logger.error(error);
+    throw error;
+  }
+}
+
 function _getTablesToNotBeEnriched(configuration) {
   const tablePairs = toPairs(configuration.BACKUP_MODE);
   return tablePairs
@@ -35,5 +46,6 @@ function _getTablesToNotBeEnriched(configuration) {
 }
 
 export {
+  addEnrichment,
   createIndexes,
 };
