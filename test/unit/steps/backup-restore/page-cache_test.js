@@ -1,5 +1,5 @@
-import { expect, sinon } from '../test-helper.js';
-import { startDroppingPageCache } from '../../src/page-cache.js';
+import { expect, sinon } from '../../../test-helper.js';
+import { startDroppingPageCache } from '../../../../src/steps/backup-restore/page-cache.js';
 
 describe('Unit | page-cache.js', function() {
   describe('#startDroppingPageCache', function() {

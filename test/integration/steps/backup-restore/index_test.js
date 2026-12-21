@@ -9,6 +9,8 @@ import { Database } from '../../../utils/database.js';
 import { catchErr, expect, sinon } from '../../../test-helper.js';
 import { logger } from '../../../../src/shared/logger.js';
 import * as steps from '../../../../src/steps/backup-restore/index.js';
+import * as backup from '../../../../src/steps/backup-restore/backup.js';
+import * as restore from '../../../../src/steps/backup-restore/restore.js';
 
 // CircleCI set up environment variables to access DB, so we need to read them here
 // eslint-disable-next-line n/no-process-env
@@ -219,7 +221,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
             };
 
             // when
-            await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+            await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
             // then
             const isAnswersRestored = parseInt(await database.runSql('SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'answers\''));
@@ -261,7 +263,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
             };
 
             // when
-            await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+            await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
             // then
             const isAnswersRestored = parseInt(await database.runSql('SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'answers\''));
@@ -299,7 +301,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
             };
 
             // when
-            await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+            await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
             // then
             const isAnswersRestored = parseInt(await database.runSql('SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'answers\''));
@@ -334,7 +336,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
             const configuration = { RESTORE_FK_CONSTRAINTS: 'true', PG_RESTORE_JOBS: 4 };
 
             // when
-            await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+            await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
             // then
             const areForeignKeysRestored = parseInt(await database.runSql('SELECT COUNT(1) FROM pg_constraint pgc  WHERE pgc.contype = \'f\''));
@@ -358,7 +360,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
             const configuration = { RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
 
             // when
-            await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+            await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
             // then
             const areForeignKeysRestored = parseInt(await database.runSql('SELECT COUNT(1) FROM pg_constraint pgc  WHERE pgc.contype = \'f\''));
@@ -373,7 +375,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
             const backupFile = await createBackupAndCreateEmptyDatabase(database, databaseConfig, { createForeignKeys: true });
 
             // when
-            await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+            await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
             // then
             const isAnswersRestored = parseInt(await database.runSql('SELECT COUNT(1) FROM referencing'));
@@ -388,7 +390,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
             const backupFile = await createBackupAndCreateEmptyDatabase(database, databaseConfig, { createForeignKeys: true });
 
             // when
-            await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+            await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
             // then
             const isAnswersRestored = parseInt(await database.runSql(`SELECT COUNT(1) FROM ${databaseConfig.tableName} `));
@@ -415,7 +417,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
         const configuration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
 
         // when
-        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+        await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
         // then
         const passwords = await database.runSql('SELECT "authenticationComplement" ->> \'password\' FROM "authentication-methods" ORDER BY id');
@@ -433,7 +435,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
         const configuration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
 
         // when
-        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+        await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
         // then
         const authenticationComplement = await database.runSql('SELECT "authenticationComplement" FROM "authentication-methods" WHERE id = 3');
@@ -452,7 +454,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
         const configuration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
 
         // when
-        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+        await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
         // then
         const password = await database.runSql('SELECT "authenticationComplement" ->> \'password\' FROM "authentication-methods" WHERE "identityProvider" = \'OTHER\'');
@@ -466,7 +468,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
         const configuration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
 
         // when
-        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+        await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
         // then
         const triggerCount = await database.runSql('SELECT COUNT(*) FROM pg_trigger WHERE tgrelid = \'"authentication-methods"\'::regclass AND NOT tgisinternal');
@@ -482,7 +484,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
         const configuration = { BACKUP_MODE: { 'authentication-methods': 'none' }, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
 
         // when
-        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+        await restore.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
 
         // then
         expect(await database.hasTable('authentication-methods')).to.be.false;
@@ -529,7 +531,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
 
     async function createBackUpFromSourceAndRestoreToTarget(sourceDatabase, sourceDatabaseConfig, targetDatabaseUrl, configuration) {
       const backupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-      await steps.restoreBackup({ backupFile, databaseUrl: targetDatabaseUrl, configuration });
+      await restore.restoreBackup({ backupFile, databaseUrl: targetDatabaseUrl, configuration });
     }
 
     context('On specific tables, when restore is done incrementally (and not by backup)', function() {
@@ -820,7 +822,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
       };
 
       // when
-      const dumpFile = await steps.createBackup(configuration);
+      const dumpFile = await backup.createBackup(configuration);
       const result = fs.existsSync(dumpFile);
 
       // then

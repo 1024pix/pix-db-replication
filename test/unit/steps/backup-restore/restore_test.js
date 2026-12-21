@@ -1,7 +1,7 @@
-import { expect, sinon } from '../../../test-helper.js';
-import { filterObjectLines } from '../../../../src/steps/backup-restore/index.js';
+import { expect } from '../../../test-helper.js';
+import { filterObjectLines } from '../../../../src/steps/backup-restore/restore.js';
 
-describe('Unit | steps | Backup restore | index.js', function() {
+describe('Unit | steps | Backup restore | restore.js', function() {
   describe('#filterObjectLines', function() {
     context('using default configuration', function() {
       it('should only remove FK from file', function() {
@@ -87,108 +87,5 @@ describe('Unit | steps | Backup restore | index.js', function() {
       // then
       expect(result).to.deep.equal(objectLines);
     });
-  });
-
-  describe('#createBackup', function() {
-    let execStub;
-
-    beforeEach(function() {
-      execStub = sinon.stub();
-    });
-
-    it('should use pg_dump to create a full backup', async function() {
-      // given
-      const configuration = {
-        SOURCE_DATABASE_URL: 'postgresql://source.url',
-        BACKUP_MODE: {},
-      };
-      const backUpRestore = await import('../../../../src/steps/backup-restore/index.js');
-
-      // when
-      const backupFilename = await backUpRestore.createBackup(configuration, { exec: execStub });
-
-      // then
-      expect(execStub).to.have.been.calledWith(
-        'pg_dump',
-        [
-          '--format', 'c',
-          '--dbname', 'postgresql://source.url',
-          '--no-owner',
-          '--no-privileges',
-          '--exclude-schema',
-          'information_schema',
-          '--exclude-schema', '\'^pg_*\'',
-          '--file', './dump.pgsql',
-        ],
-      );
-      expect(backupFilename).to.equal('./dump.pgsql');
-    });
-
-    context('when answers, knowledge elements and knowledge element snapshots are restored incrementally', function() {
-      it('should not backup answers, knowledge-elements and knowledge-element-snapshots tables', async function() {
-        // given
-        const configuration = {
-          SOURCE_DATABASE_URL: 'postgresql://source.url',
-          BACKUP_MODE: { 'knowledge-elements': 'incremental', 'knowledge-element-snapshots': 'incremental', 'answers': 'incremental' },
-        };
-        const backUpRestore = await import('../../../../src/steps/backup-restore/index.js');
-
-        // when
-        await backUpRestore.createBackup(configuration, { exec: execStub });
-
-        // then
-        expect(execStub).to.have.been.calledWith(
-          'pg_dump',
-          [
-            '--format', 'c',
-            '--dbname', 'postgresql://source.url',
-            '--no-owner',
-            '--no-privileges',
-            '--exclude-schema',
-            'information_schema',
-            '--exclude-schema', '\'^pg_*\'',
-            '--file', './dump.pgsql',
-            '--exclude-table', 'knowledge-elements',
-            '--exclude-table', 'knowledge-element-snapshots',
-            '--exclude-table', 'answers',
-          ],
-        );
-
-      });
-    });
-
-    context('when answers, knowledge elements and knowledge element snapshots are not restored', function() {
-      it('should not backup answers, knowledge-elements and knowledge-element-snapshots tables', async function() {
-        // given
-        const configuration = {
-          SOURCE_DATABASE_URL: 'postgresql://source.url',
-          BACKUP_MODE: { 'knowledge-elements': 'none', 'knowledge-element-snapshots': 'none', 'answers': 'none' },
-        };
-        const backUpRestore = await import('../../../../src/steps/backup-restore/index.js');
-
-        // when
-        await backUpRestore.createBackup(configuration, { exec: execStub });
-
-        // then
-        expect(execStub).to.have.been.calledWith(
-          'pg_dump',
-          [
-            '--format', 'c',
-            '--dbname', 'postgresql://source.url',
-            '--no-owner',
-            '--no-privileges',
-            '--exclude-schema',
-            'information_schema',
-            '--exclude-schema', '\'^pg_*\'',
-            '--file', './dump.pgsql',
-            '--exclude-table', 'knowledge-elements',
-            '--exclude-table', 'knowledge-element-snapshots',
-            '--exclude-table', 'answers',
-          ],
-        );
-
-      });
-    });
-
   });
 });

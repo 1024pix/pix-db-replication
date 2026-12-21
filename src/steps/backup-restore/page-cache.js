@@ -1,7 +1,7 @@
 import { open } from 'node:fs/promises';
 
-import { exec } from './shared/exec.js';
-import { logger } from './shared/logger.js';
+import { exec } from '../../shared/exec.js';
+import { logger } from '../../shared/logger.js';
 
 // Le dump de réplication pèse plusieurs dizaines de Go. Sous cgroup, les pages
 // de ce fichier sont facturées au conteneur : sans intervention, la mémoire du
