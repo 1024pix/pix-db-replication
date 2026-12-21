@@ -1,5 +1,3 @@
-'use strict';
-
 import { execa } from 'execa';
 import { execStdOut } from '../../shared/exec.js';
 import { logger } from '../../shared/logger.js';
