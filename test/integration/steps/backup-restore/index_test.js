@@ -13,9 +13,7 @@ import * as backup from '../../../../src/steps/backup-restore/backup.js';
 import * as restore from '../../../../src/steps/backup-restore/restore.js';
 
 // CircleCI set up environment variables to access DB, so we need to read them here
-// eslint-disable-next-line n/no-process-env
 const SOURCE_DATABASE_URL = process.env.SOURCE_DATABASE_URL || 'postgres://pix@localhost:5432/replication_source';
-// eslint-disable-next-line n/no-process-env
 const TARGET_DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
 describe('Integration | Steps | Backup restore | index.js', function() {

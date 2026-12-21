@@ -11,7 +11,7 @@ export async function restoreBackup({ backupFile, databaseUrl, configuration }) 
   logger.info('Start restore');
 
   try {
-    // eslint-disable-next-line n/no-process-env
+    // oxlint-disable-next-line node/no-process-env
     const verboseOptions = process.env.NODE_ENV === 'test' ? [] : ['--verbose'];
     const restoredObjectLines = await writeListFileForReplication({ backupFile, configuration });
     const restoreOptions = [

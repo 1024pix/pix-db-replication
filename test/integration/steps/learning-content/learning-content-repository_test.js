@@ -8,7 +8,6 @@ import { mockLearningContentData } from '../../../utils/mock-learning-content.js
 import * as learningContentRepository from '../../../../src/steps/learning-content/learning-content-repository.js';
 import { PrimaryKeyNotNullConstraintError } from '../../../../src/steps/learning-content/errors.js';
 
-// eslint-disable-next-line n/no-process-env
 const DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
 describe('Integration | Steps | learning-content | learning-content-repository.js', function() {

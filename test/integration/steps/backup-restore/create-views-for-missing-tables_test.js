@@ -3,7 +3,6 @@ import pgConnectionString from 'pg-connection-string';
 const pgUrlParser = pgConnectionString.parse;
 
 // CircleCI set up environment variables to access DB, so we need to read them here
-// eslint-disable-next-line n/no-process-env
 const DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
 import { Database } from '../../../utils/database.js';

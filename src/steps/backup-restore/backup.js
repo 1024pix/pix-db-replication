@@ -11,10 +11,10 @@ export async function createBackup(configuration, dependencies = { exec: exec })
   let excludeOptions = [];
   const tablesToExcludeFromBackup = getTablesExcludedFromFullReplication(configuration);
   if (tablesToExcludeFromBackup.length > 0) {
-    excludeOptions = tablesToExcludeFromBackup.reduce((excludeTablesOptions, tableName) => [...excludeTablesOptions, '--exclude-table', tableName], []);
+    excludeOptions = tablesToExcludeFromBackup.flatMap((tableName) => ['--exclude-table', tableName]);
   }
 
-  // eslint-disable-next-line n/no-process-env
+  // oxlint-disable-next-line node/no-process-env
   const verboseOptions = process.env.NODE_ENV === 'test' ? [] : ['--verbose'];
   const compressOptions = configuration.PG_DUMP_COMPRESS_MODE ? ['--compress', configuration.PG_DUMP_COMPRESS_MODE] : [];
 

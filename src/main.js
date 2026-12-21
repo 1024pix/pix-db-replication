@@ -13,7 +13,7 @@ const notificationQueue = _createQueue('Notification queue');
 main()
   .catch(async (error) => {
     logger.error(error);
-    // eslint-disable-next-line n/no-process-exit
+    // oxlint-disable-next-line unicorn/no-process-exit
     process.exit(1);
   });
 
@@ -70,7 +70,7 @@ async function _setInterruptedJobsAsFailed() {
 
 async function _exitOnSignal(signal) {
   logger.info(`Received signal ${signal}.`);
-  // eslint-disable-next-line n/no-process-exit
+  // oxlint-disable-next-line unicorn/no-process-exit
   process.exit(1);
 }
 

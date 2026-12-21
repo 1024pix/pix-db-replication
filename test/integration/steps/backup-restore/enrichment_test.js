@@ -3,7 +3,6 @@ import pgConnectionString from 'pg-connection-string';
 const pgUrlParser = pgConnectionString.parse;
 
 // CircleCI set up environment variables to access DB, so we need to read them here
-// eslint-disable-next-line n/no-process-env
 const DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
 import { createAndFillDatabase } from '../../test-helper.js';
@@ -63,8 +62,7 @@ describe('Integration | Steps | Backup restore | enrichment.js', function() {
           await createAndFillDatabase(database, databaseConfig, { createTablesNotToBeImported: true });
 
           // when
-          const BACKUP_MODE = tables.reduce((tablesObject, tableName) =>
-            ({ ...tablesObject, [tableName]: mode }), {});
+          const BACKUP_MODE = Object.fromEntries(tables.map((tableName) => [tableName, mode]));
           const configuration = { BACKUP_MODE, DATABASE_URL: databaseConfig.databaseUrl };
           await createIndexes(configuration);
 

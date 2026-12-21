@@ -10,7 +10,7 @@ export async function* streamLearningContent(configuration) {
       headers: {
         'X-API-Key': configuration.LCMS_API_KEY,
         'Authorization': `Basic ${configuration.LCMS_OAUTH2_PROXY_BASIC_TOKEN}`,
-        'client': process.env.APP ?? 'pix-db-replication', // eslint-disable-line n/no-process-env
+        'client': process.env.APP ?? 'pix-db-replication', // oxlint-disable-line node/no-process-env
       },
     });
 

@@ -12,9 +12,7 @@ import { restoreBackup } from '../../../../src/steps/backup-restore/restore.js';
 import { replicate } from '../../../../src/steps/incremental/incremental-max-id.js';
 
 // CircleCI set up environment variables to access DB, so we need to read them here
-// eslint-disable-next-line n/no-process-env
 const SOURCE_DATABASE_URL = process.env.SOURCE_DATABASE_URL || 'postgres://pix@localhost:5432/replication_source';
-// eslint-disable-next-line n/no-process-env
 const TARGET_DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
 describe('Integration | Steps | incremental | incremental-max-id.js', function() {

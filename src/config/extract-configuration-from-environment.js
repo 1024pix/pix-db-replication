@@ -1,4 +1,4 @@
-/* eslint n/no-process-env: "off" */
+/* oxlint-disable node/no-process-env */
 import { logger } from '../shared/logger.js';
 
 export const extractConfigurationFromEnvironment = function() {

@@ -14,7 +14,6 @@ describe('Integration | Steps | learning-content | index.js', function() {
 
   before(async function() {
     // CircleCI set up environment variables to access DB, so we need to read them here
-    // eslint-disable-next-line n/no-process-env
     const DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
     const config = pgUrlParser(DATABASE_URL);
 
