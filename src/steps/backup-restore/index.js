@@ -7,7 +7,6 @@ import { startDroppingPageCache } from './page-cache.js';
 import { restoreBackup } from './restore.js';
 
 export async function run(configuration) {
-
   logger.info('Start import and enrichment');
 
   logger.info('Import data from API database');
@@ -21,24 +20,20 @@ export async function run(configuration) {
 export async function backupAndRestore(configuration) {
   const stopDroppingPageCache = startDroppingPageCache(BACKUP_FILENAME, configuration.PAGE_CACHE_DROP_INTERVAL_MS);
   try {
-    const backup = await createBackup(configuration);
-    await dropObjectAndRestoreBackup(backup, configuration);
+    const backupFile = await createBackup(configuration);
+
+    logger.info('Start drop objects');
+    await dropCurrentObjects(configuration);
+    logger.info('End drop objects');
+
+    logger.info('Start restore Backup');
+    await restoreBackup({ backupFile, databaseUrl: configuration.DATABASE_URL, configuration });
+    logger.info('End restore Backup');
+
+    logger.info('Start create view');
+    await createViewForMissingTables(configuration);
+    logger.info('End create view');
   } finally {
     stopDroppingPageCache();
   }
-}
-
-export async function dropObjectAndRestoreBackup(backupFile, configuration) {
-  logger.info('Start drop Objects AndRestoreBackup');
-  await dropCurrentObjects(configuration);
-  logger.info('End drop Objects AndRestoreBackup');
-
-  logger.info('Start restore Backup');
-  await restoreBackup({ backupFile, databaseUrl: configuration.DATABASE_URL, configuration });
-  logger.info('End restore Backup');
-
-  logger.info('Start create view');
-  await createViewForMissingTables(configuration);
-  logger.info('End create view');
-
 }
