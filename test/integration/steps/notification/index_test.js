@@ -1,7 +1,7 @@
-import { expect, nock } from '../../test-helper.js';
-import { run } from '../../../src/steps/notification.js';
+import { expect, nock } from '../../../test-helper.js';
+import { run } from '../../../../src/steps/notification/index.js';
 
-describe('Integration | Steps | notification.js', function() {
+describe('Integration | Steps | notification | index.js', function() {
   describe('run', function() {
     it('should call all notification urls and use auth token when provided', async function() {
       const configuration = {
