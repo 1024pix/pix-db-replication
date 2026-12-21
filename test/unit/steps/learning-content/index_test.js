@@ -1,16 +1,19 @@
-import { expect, sinon } from '../../../test-helper.js';
 import * as learningContent from '../../../../src/steps/learning-content/index.js';
+import { expect, sinon } from '../../../test-helper.js';
 
-describe('Unit | Steps | learning-content | index.js', function() {
-  describe('#run', function() {
+describe('Unit | Steps | learning-content | index.js', function () {
+  describe('#run', function () {
     let learningContentRepository;
     let lcmsClient;
 
-    beforeEach(async function() {
+    beforeEach(async function () {
       const databaseConfig = {};
       async function* mockContent() {
         yield { type: 'areas', value: { id: 'recArea1', competenceIds: ['recCompetence'] } };
-        yield { type: 'competences', value: { id: 'recCompetence', areaId: 'recArea1', skillIds: ['recSkill1'], origin: 'Pix' } };
+        yield {
+          type: 'competences',
+          value: { id: 'recCompetence', areaId: 'recArea1', skillIds: ['recSkill1'], origin: 'Pix' },
+        };
       }
       learningContentRepository = {
         dropTable: sinon.stub(),
@@ -24,14 +27,17 @@ describe('Unit | Steps | learning-content | index.js', function() {
         streamLearningContent: sinon.stub().returns(mockContent()),
       };
 
-      await learningContent.run(databaseConfig, { lcmsClient: lcmsClient, learningContentRepository: learningContentRepository });
+      await learningContent.run(databaseConfig, {
+        lcmsClient: lcmsClient,
+        learningContentRepository: learningContentRepository,
+      });
     });
 
-    it('should fetch learning-content from LCMS', async function() {
+    it('should fetch learning-content from LCMS', async function () {
       expect(lcmsClient.streamLearningContent).to.have.been.called;
     });
 
-    it('should drop existing learning-content tables', async function() {
+    it('should drop existing learning-content tables', async function () {
       expect(learningContentRepository.dropTable.callCount).to.equal(13);
       expect(learningContentRepository.dropTable).to.have.been.calledWith('frameworks');
       expect(learningContentRepository.dropTable).to.have.been.calledWith('areas');
@@ -48,11 +54,11 @@ describe('Unit | Steps | learning-content | index.js', function() {
       expect(learningContentRepository.dropTable).to.have.been.calledWith('modules');
     });
 
-    it('should create learning-content tables', async function() {
+    it('should create learning-content tables', async function () {
       expect(learningContentRepository.createTable.callCount).to.equal(13);
     });
 
-    it('should insert learning-content data', async function() {
+    it('should insert learning-content data', async function () {
       expect(learningContentRepository.saveLearningContent.callCount).to.equal(2);
     });
   });

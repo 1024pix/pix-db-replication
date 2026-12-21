@@ -3,7 +3,12 @@ import { logger } from '../../shared/logger.js';
 
 // Any lock held on a table to drop blocks the DROP: log who holds them to find the culprit after a failure
 export async function logLockHoldersOnTablesToDrop(databaseUrl, tableNamesForQuery) {
-  const lockHolders = await execStdOut('psql', [databaseUrl, '--tuples-only', '--no-align', '--command', `
+  const lockHolders = await execStdOut('psql', [
+    databaseUrl,
+    '--tuples-only',
+    '--no-align',
+    '--command',
+    `
     select json_agg(holders) from (
       select l.pid, a.usename, a.application_name, a.backend_type, a.state, now() - a.xact_start as xact_age,
         string_agg(distinct l.mode, ', ') as modes, string_agg(distinct c.relname, ', ') as tables
@@ -14,6 +19,7 @@ export async function logLockHoldersOnTablesToDrop(databaseUrl, tableNamesForQue
       where l.granted and l.pid <> pg_backend_pid() and n.nspname = 'public'
         and c.relkind in ('r', 'p') and c.relname !~ '^(${tableNamesForQuery})$'
       group by l.pid, a.usename, a.application_name, a.backend_type, a.state, a.xact_start
-    ) holders;`]);
+    ) holders;`,
+  ]);
   logger.error({ lock_holders: JSON.parse(lockHolders || 'null') }, 'Sessions holding locks on tables to drop');
 }

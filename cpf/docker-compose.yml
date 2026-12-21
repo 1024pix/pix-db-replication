@@ -1,7 +1,6 @@
 version: '3'
 
 services:
-
   database-cpf-export-local:
     container_name: database-cpf-export-local
     image: postgres:17-alpine

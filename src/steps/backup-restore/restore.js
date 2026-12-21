@@ -16,13 +16,17 @@ export async function restoreBackup({ backupFile, databaseUrl, configuration }) 
     const restoredObjectLines = await writeListFileForReplication({ backupFile, configuration });
     const restoreOptions = [
       ...verboseOptions,
-      '--jobs', configuration.PG_RESTORE_JOBS,
+      '--jobs',
+      configuration.PG_RESTORE_JOBS,
       '--no-owner',
-      '--use-list', RESTORE_LIST_FILENAME,
+      '--use-list',
+      RESTORE_LIST_FILENAME,
       `--dbname=${databaseUrl}`,
     ];
     await exec('pg_restore', [...restoreOptions, '--section=pre-data', backupFile]);
-    const maskPasswords = restoredObjectLines.some((line) => line.includes(' TABLE DATA public authentication-methods '));
+    const maskPasswords = restoredObjectLines.some((line) =>
+      line.includes(' TABLE DATA public authentication-methods '),
+    );
     if (maskPasswords) {
       await createPasswordMaskingTrigger(databaseUrl);
     }
@@ -33,7 +37,6 @@ export async function restoreBackup({ backupFile, databaseUrl, configuration }) 
         await dropPasswordMaskingTrigger(databaseUrl);
       }
     }
-
   } finally {
     fs.unlinkSync(backupFile);
   }
@@ -45,7 +48,9 @@ async function writeListFileForReplication({ backupFile, configuration }) {
   const backupObjectList = await execStdOut('pg_restore', [backupFile, '-l']);
   const backupObjectLines = backupObjectList.split('\n');
   const filteredObjectLines = filterObjectLines(backupObjectLines, configuration);
-  logger.info(`Writing list file for replication: ${filteredObjectLines.length} objects kept out of ${backupObjectLines.length}`);
+  logger.info(
+    `Writing list file for replication: ${filteredObjectLines.length} objects kept out of ${backupObjectLines.length}`,
+  );
   fs.writeFileSync(RESTORE_LIST_FILENAME, filteredObjectLines.join('\n'));
   return filteredObjectLines;
 }

@@ -9,8 +9,8 @@ export async function* streamLearningContent(configuration) {
     const response = await fetch(url, {
       headers: {
         'X-API-Key': configuration.LCMS_API_KEY,
-        'Authorization': `Basic ${configuration.LCMS_OAUTH2_PROXY_BASIC_TOKEN}`,
-        'client': process.env.APP ?? 'pix-db-replication', // oxlint-disable-line node/no-process-env
+        Authorization: `Basic ${configuration.LCMS_OAUTH2_PROXY_BASIC_TOKEN}`,
+        client: process.env.APP ?? 'pix-db-replication', // oxlint-disable-line node/no-process-env
       },
     });
 
@@ -18,9 +18,9 @@ export async function* streamLearningContent(configuration) {
       throw new Error(`Invalid response status ${response.status} ${response.statusText}`);
     }
 
-    yield* streamToIterable(response.body
-      .pipeThrough(new TextDecoderStream())
-      .pipeThrough(parseJsonStream(undefined, { multi: true })));
+    yield* streamToIterable(
+      response.body.pipeThrough(new TextDecoderStream()).pipeThrough(parseJsonStream(undefined, { multi: true })),
+    );
   } catch (err) {
     logger.error({ err, url }, 'Error while fetching learning content');
     throw err;

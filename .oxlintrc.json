@@ -1,16 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "eslint",
-    "oxc",
-    "unicorn",
-    "import",
-    "node",
-    "promise"
-  ],
-  "jsPlugins": [
-    "eslint-plugin-mocha"
-  ],
+  "plugins": ["eslint", "oxc", "unicorn", "import", "node", "promise"],
+  "jsPlugins": ["eslint-plugin-mocha"],
   "env": {
     "node": true,
     "mocha": true
@@ -41,9 +32,7 @@
   },
   "overrides": [
     {
-      "files": [
-        "test/**"
-      ],
+      "files": ["test/**"],
       "rules": {
         "node/no-process-env": "off",
         "no-unused-expressions": "off",

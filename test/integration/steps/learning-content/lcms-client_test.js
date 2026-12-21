@@ -1,12 +1,11 @@
+import * as lcmsClient from '../../../../src/steps/learning-content/lcms-client.js';
 import { expect, nock } from '../../../test-helper.js';
 
-import * as lcmsClient from '../../../../src/steps/learning-content/lcms-client.js';
-
-describe('Integration | Steps | learning-content | lcms-client.js', function() {
-  describe('#getLatest', function() {
+describe('Integration | Steps | learning-content | lcms-client.js', function () {
+  describe('#getLatest', function () {
     let configuration;
 
-    beforeEach(function() {
+    beforeEach(function () {
       const lcmsApiUrl = 'https://lcms-test.pix.fr/api';
       const lcmsApiKey = 'abcd';
       const lcmsOauth2ProxyBasicToken = 'abcd=';
@@ -18,18 +17,19 @@ describe('Integration | Steps | learning-content | lcms-client.js', function() {
       nock.disableNetConnect();
     });
 
-    afterEach(function() {
+    afterEach(function () {
       nock.cleanAll();
     });
 
-    it('should call LCMS API to get learning content latest release', async function() {
+    it('should call LCMS API to get learning content latest release', async function () {
       // given
       nock('https://lcms-test.pix.fr', {
         reqheaders: {
           'X-Api-Key': 'abcd',
-          'Authorization': 'Basic abcd=',
+          Authorization: 'Basic abcd=',
           client: 'pix-db-replication',
-        } })
+        },
+      })
         .get('/api/replication-stream')
         .reply(200, '{"foo":1}\n{"bar":2}');
 

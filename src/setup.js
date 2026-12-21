@@ -8,7 +8,7 @@ async function setupPath() {
 }
 
 function installPostgresClient(configuration) {
-  return exec('dbclient-fetcher', [ 'pgsql', configuration.PG_CLIENT_VERSION ]);
+  return exec('dbclient-fetcher', ['pgsql', configuration.PG_CLIENT_VERSION]);
 }
 
 export async function pgclientSetup(configuration) {

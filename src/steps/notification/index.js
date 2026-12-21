@@ -1,4 +1,5 @@
 import axios from 'axios';
+
 import { logger } from '../../shared/logger.js';
 
 export async function run(configuration) {
@@ -15,15 +16,17 @@ export async function run(configuration) {
 async function notifyUrl(notification) {
   try {
     const isAuthenticated = notification.token !== undefined;
-    const headers = !isAuthenticated ? {} : {
-      Authorization: notification.token,
-    };
+    const headers = !isAuthenticated
+      ? {}
+      : {
+          Authorization: notification.token,
+        };
     const response = await axios.post(notification.url, notification.body, {
       headers,
     });
     return response;
   } catch (httpErr) {
     logger.error(`Error on POST request to ${notification.url}`);
-    throw (httpErr);
+    throw httpErr;
   }
 }

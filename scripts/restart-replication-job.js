@@ -1,5 +1,6 @@
-import { configuration, jobOptions } from '../src/config/index.js';
 import Queue from 'bull';
+
+import { configuration, jobOptions } from '../src/config/index.js';
 
 async function main() {
   const QUEUE_NAME = process.argv[2];

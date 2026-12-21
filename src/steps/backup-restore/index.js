@@ -14,7 +14,6 @@ export async function run(configuration) {
 
   logger.info('Enrich imported data');
   await addEnrichment(configuration);
-
 }
 
 export async function backupAndRestore(configuration) {

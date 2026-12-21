@@ -16,17 +16,23 @@ export async function createBackup(configuration, dependencies = { exec: exec })
 
   // oxlint-disable-next-line node/no-process-env
   const verboseOptions = process.env.NODE_ENV === 'test' ? [] : ['--verbose'];
-  const compressOptions = configuration.PG_DUMP_COMPRESS_MODE ? ['--compress', configuration.PG_DUMP_COMPRESS_MODE] : [];
+  const compressOptions = configuration.PG_DUMP_COMPRESS_MODE
+    ? ['--compress', configuration.PG_DUMP_COMPRESS_MODE]
+    : [];
 
   const dumpOptions = [
-    '--format', 'c',
-    '--dbname', configuration.SOURCE_DATABASE_URL,
+    '--format',
+    'c',
+    '--dbname',
+    configuration.SOURCE_DATABASE_URL,
     '--no-owner',
     '--no-privileges',
     '--exclude-schema',
     'information_schema',
-    '--exclude-schema', '\'^pg_*\'',
-    '--file', BACKUP_FILENAME,
+    '--exclude-schema',
+    "'^pg_*'",
+    '--file',
+    BACKUP_FILENAME,
     ...compressOptions,
     ...verboseOptions,
     ...excludeOptions,

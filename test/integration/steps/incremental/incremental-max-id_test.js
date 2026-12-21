@@ -5,25 +5,21 @@ chai.use(chaiAsPromised);
 import pgConnectionString from 'pg-connection-string';
 const pgUrlParser = pgConnectionString.parse;
 
-import { Database } from '../../../utils/database.js';
-import { createAndFillDatabase, createBackup } from '../../test-helper.js';
-
 import { restoreBackup } from '../../../../src/steps/backup-restore/restore.js';
 import { replicate } from '../../../../src/steps/incremental/incremental-max-id.js';
+import { Database } from '../../../utils/database.js';
+import { createAndFillDatabase, createBackup } from '../../test-helper.js';
 
 // CircleCI set up environment variables to access DB, so we need to read them here
 const SOURCE_DATABASE_URL = process.env.SOURCE_DATABASE_URL || 'postgres://pix@localhost:5432/replication_source';
 const TARGET_DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
-describe('Integration | Steps | incremental | incremental-max-id.js', function() {
-
-  describe('replicate', function() {
-
+describe('Integration | Steps | incremental | incremental-max-id.js', function () {
+  describe('replicate', function () {
     let sourceDatabaseConfig;
     let targetDatabaseConfig;
 
-    before(async function() {
-
+    before(async function () {
       const rawSourceDataBaseConfig = pgUrlParser(SOURCE_DATABASE_URL);
 
       sourceDatabaseConfig = {
@@ -45,11 +41,9 @@ describe('Integration | Steps | incremental | incremental-max-id.js', function()
       };
 
       targetDatabaseConfig.databaseUrl = `${targetDatabaseConfig.serverUrl}/${targetDatabaseConfig.databaseName}`;
-
     });
 
-    context('when incremental restore is enabled', function() {
-
+    context('when incremental restore is enabled', function () {
       [
         {
           name: 'answers',
@@ -64,17 +58,26 @@ describe('Integration | Steps | incremental | incremental-max-id.js', function()
           errorMessage: 'knowledge-element-snapshots table must not be empty on target database',
         },
       ].forEach(({ name, errorMessage }) => {
-        it(`should throw if table ${name} is empty`, async function() {
-
+        it(`should throw if table ${name} is empty`, async function () {
           // given
           let sourceDatabase = await Database.create(sourceDatabaseConfig);
-          const backupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+          const backupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, {
+            createTablesNotToBeImported: true,
+          });
 
           await Database.create(targetDatabaseConfig);
 
           // TODO: do not use production code to setup environment
-          const firstDayConfiguration = { BACKUP_MODE: { [name]: 'none' }, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
-          await restoreBackup({ backupFile, databaseUrl: targetDatabaseConfig.databaseUrl, configuration: firstDayConfiguration });
+          const firstDayConfiguration = {
+            BACKUP_MODE: { [name]: 'none' },
+            RESTORE_FK_CONSTRAINTS: 'false',
+            PG_RESTORE_JOBS: 4,
+          };
+          await restoreBackup({
+            backupFile,
+            databaseUrl: targetDatabaseConfig.databaseUrl,
+            configuration: firstDayConfiguration,
+          });
 
           // Day 2
 
@@ -96,27 +99,36 @@ describe('Integration | Steps | incremental | incremental-max-id.js', function()
         });
       });
 
-      it('should copy all missing values', async function() {
-
+      it('should copy all missing values', async function () {
         // given
 
         // Day 1
         let sourceDatabase = await Database.create(sourceDatabaseConfig);
-        const backupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+        const backupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, {
+          createTablesNotToBeImported: true,
+        });
 
         const targetDatabase = await Database.create(targetDatabaseConfig);
 
         // TODO: do not use production code to setup environment
         const firstDayConfiguration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
-        await restoreBackup({ backupFile, databaseUrl: targetDatabaseConfig.databaseUrl, configuration: firstDayConfiguration });
+        await restoreBackup({
+          backupFile,
+          databaseUrl: targetDatabaseConfig.databaseUrl,
+          configuration: firstDayConfiguration,
+        });
 
         const answersCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM answers'));
         expect(answersCountBefore).not.to.equal(0);
 
-        const knowledgeElementsCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-elements"'));
+        const knowledgeElementsCountBefore = parseInt(
+          await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-elements"'),
+        );
         expect(knowledgeElementsCountBefore).not.to.equal(0);
 
-        const knowledgeElementSnapshotCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-element-snapshots"'));
+        const knowledgeElementSnapshotCountBefore = parseInt(
+          await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-element-snapshots"'),
+        );
         expect(knowledgeElementSnapshotCountBefore).not.to.equal(0);
 
         // Day 2
@@ -126,10 +138,18 @@ describe('Integration | Steps | incremental | incremental-max-id.js', function()
         await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
         await sourceDatabase.runSql('INSERT INTO answers (id, "challengeId") VALUES (2,2)');
         await sourceDatabase.runSql('INSERT INTO answers (id, "challengeId") VALUES (3,2)');
-        await sourceDatabase.runSql('INSERT INTO "knowledge-elements"  (id, "userId", "createdAt") VALUES (2, 2, CURRENT_TIMESTAMP)');
-        await sourceDatabase.runSql('INSERT INTO "knowledge-elements"  (id, "userId", "createdAt") VALUES (3, 2, CURRENT_TIMESTAMP)');
-        await sourceDatabase.runSql('INSERT INTO "knowledge-element-snapshots"  (id, "userId", "snappedAt", "snapshot") VALUES (2, 2, CURRENT_TIMESTAMP, \'{"id": "3"}\'::jsonb)');
-        await sourceDatabase.runSql('INSERT INTO "knowledge-element-snapshots"  (id, "userId", "snappedAt", "snapshot") VALUES (3, 2, CURRENT_TIMESTAMP, \'{"id": "3"}\'::jsonb)');
+        await sourceDatabase.runSql(
+          'INSERT INTO "knowledge-elements"  (id, "userId", "createdAt") VALUES (2, 2, CURRENT_TIMESTAMP)',
+        );
+        await sourceDatabase.runSql(
+          'INSERT INTO "knowledge-elements"  (id, "userId", "createdAt") VALUES (3, 2, CURRENT_TIMESTAMP)',
+        );
+        await sourceDatabase.runSql(
+          'INSERT INTO "knowledge-element-snapshots"  (id, "userId", "snappedAt", "snapshot") VALUES (2, 2, CURRENT_TIMESTAMP, \'{"id": "3"}\'::jsonb)',
+        );
+        await sourceDatabase.runSql(
+          'INSERT INTO "knowledge-element-snapshots"  (id, "userId", "snappedAt", "snapshot") VALUES (3, 2, CURRENT_TIMESTAMP, \'{"id": "3"}\'::jsonb)',
+        );
 
         // given
         const configuration = { SOURCE_DATABASE_URL: SOURCE_DATABASE_URL, TARGET_DATABASE_URL: TARGET_DATABASE_URL };
@@ -150,32 +170,33 @@ describe('Integration | Steps | incremental | incremental-max-id.js', function()
         expect(knowledgeElementsCountAfter).to.equal(knowledgeElementsCountBefore + 2);
 
         // then
-        const knowledgeElementSnpashotCount = await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-element-snapshots"');
+        const knowledgeElementSnpashotCount = await targetDatabase.runSql(
+          'SELECT COUNT(1) FROM "knowledge-element-snapshots"',
+        );
         const knowledgeElementSnpashotCountfter = parseInt(knowledgeElementSnpashotCount);
         expect(knowledgeElementSnpashotCountfter).to.equal(knowledgeElementSnapshotCountBefore + 2);
         // TODO: check the rows copied have matching IDs
-
       });
 
-      it('should copy values unchanged even if they look like database credentials', async function() {
+      it('should copy values unchanged even if they look like database credentials', async function () {
         // given
         const sourceDatabase = await Database.create(sourceDatabaseConfig);
         const targetDatabase = await Database.create(targetDatabaseConfig);
         for (const database of [sourceDatabase, targetDatabase]) {
           await database.runSql('CREATE TABLE items (id int NOT NULL PRIMARY KEY, label text)');
         }
-        await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\'), (2, \'postgres://alice:secret@host/db\')');
-        await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\')');
+        await sourceDatabase.runSql("INSERT INTO items VALUES (1, 'a'), (2, 'postgres://alice:secret@host/db')");
+        await targetDatabase.runSql("INSERT INTO items VALUES (1, 'a')");
 
         // when
         await replicate({ SOURCE_DATABASE_URL, TARGET_DATABASE_URL }, 'items');
 
         // then
-        const isUnchanged = await targetDatabase.runSql('SELECT label = \'postgres://alice:secret@host/db\' FROM items WHERE id = 2');
+        const isUnchanged = await targetDatabase.runSql(
+          "SELECT label = 'postgres://alice:secret@host/db' FROM items WHERE id = 2",
+        );
         expect(isUnchanged).to.equal('t');
       });
-
     });
-
   });
 });

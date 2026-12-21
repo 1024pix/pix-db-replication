@@ -3,10 +3,15 @@
   "version": "2.75.0",
   "private": false,
   "description": "Socle d'application décisionnelle: import données par backup/copie à chaud/API et enrichissement ",
+  "homepage": "https://github.com/1024pix/pix-db-replication/blob/master/README.md",
+  "bugs": {
+    "url": "https://github.com/1024pix/pix-db-replication/issues"
+  },
   "license": "AGPL-3.0",
   "author": "GIP Pix",
-  "engines": {
-    "node": "^26.15.0"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/1024pix/pix-db-replication.git"
   },
   "type": "module",
   "scripts": {
@@ -22,14 +27,6 @@
     "lint:fix": "oxlint --fix && oxfmt",
     "test": "NODE_ENV=test mocha --exit --recursive --reporter=${MOCHA_REPORTER:-dot} --timeout 600000"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/1024pix/pix-db-replication.git"
-  },
-  "bugs": {
-    "url": "https://github.com/1024pix/pix-db-replication/issues"
-  },
-  "homepage": "https://github.com/1024pix/pix-db-replication/blob/master/README.md",
   "dependencies": {
     "axios": "1.22.0",
     "bull": "4.16.5",
@@ -58,5 +55,8 @@
   },
   "overrides": {
     "chai": "6.3.0"
+  },
+  "engines": {
+    "node": "^26.15.0"
   }
 }

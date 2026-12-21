@@ -1,14 +1,15 @@
 import { after, before, describe, it } from 'mocha';
-import { createAndFillDatabase } from '../integration/test-helper.js';
 import pgConnectionString from 'pg-connection-string';
+
+import { createAndFillDatabase } from '../integration/test-helper.js';
 const pgUrlParser = pgConnectionString.parse;
 
-import { Database } from '../utils/database.js';
-import { expect, sinon } from '../test-helper.js';
-import { mockLearningContentData, mockLearningContentStream } from '../utils/mock-learning-content.js';
 import { run as runBackupRestore } from '../../src/steps/backup-restore/index.js';
 import { run as runLearningContent } from '../../src/steps/learning-content/index.js';
 import * as learningContentRepository from '../../src/steps/learning-content/learning-content-repository.js';
+import { expect, sinon } from '../test-helper.js';
+import { Database } from '../utils/database.js';
+import { mockLearningContentData, mockLearningContentStream } from '../utils/mock-learning-content.js';
 
 async function getCountFromTable({ targetDatabase, tableName }) {
   return parseInt(await targetDatabase.runSql(`SELECT COUNT(*) FROM "${tableName}"`));
@@ -18,15 +19,14 @@ async function getCountFromTable({ targetDatabase, tableName }) {
 const SOURCE_DATABASE_URL = process.env.SOURCE_DATABASE_URL || 'postgres://pix@localhost:5432/replication_source';
 const TARGET_DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
-describe('Acceptance | fullReplicationAndEnrichment', function() {
-
+describe('Acceptance | fullReplicationAndEnrichment', function () {
   let configuration;
   let sourceDatabase;
   let targetDatabase;
   let sourceDatabaseConfig;
   let targetDatabaseConfig;
 
-  before(async function() {
+  before(async function () {
     this.timeout(5000);
 
     configuration = {
@@ -68,135 +68,157 @@ describe('Acceptance | fullReplicationAndEnrichment', function() {
     await runBackupRestore(configuration);
   });
 
-  after(async function() {
+  after(async function () {
     await sourceDatabase.dropDatabase();
     await targetDatabase.dropDatabase();
   });
 
-  describe('should import database data', function() {
-
-    it('should replicate answers and knowledge-elements and knowledge-element-snapshots', async function() {
+  describe('should import database data', function () {
+    it('should replicate answers and knowledge-elements and knowledge-element-snapshots', async function () {
       // then
       const restoredRowCount = await getCountFromTable({ targetDatabase, tableName: targetDatabaseConfig.tableName });
 
       expect(restoredRowCount).to.equal(targetDatabaseConfig.tableRowCount);
 
-      const isAnswersRestored = parseInt(await targetDatabase.runSql('SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'answers\''));
+      const isAnswersRestored = parseInt(
+        await targetDatabase.runSql("SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = 'answers'"),
+      );
       expect(isAnswersRestored).to.equal(1);
 
       // then
-      const isKnowledgeElementsRestored = parseInt(await targetDatabase.runSql('SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'knowledge-elements\''));
+      const isKnowledgeElementsRestored = parseInt(
+        await targetDatabase.runSql(
+          "SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = 'knowledge-elements'",
+        ),
+      );
       expect(isKnowledgeElementsRestored).to.equal(1);
 
       // then
-      const isKnowledgeElementSnapshotsRestored = parseInt(await targetDatabase.runSql('SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'knowledge-element-snapshots\''));
+      const isKnowledgeElementSnapshotsRestored = parseInt(
+        await targetDatabase.runSql(
+          "SELECT  COUNT(1) FROM information_schema.tables t WHERE t.table_name = 'knowledge-element-snapshots'",
+        ),
+      );
       expect(isKnowledgeElementSnapshotsRestored).to.equal(1);
 
-      const indexCount = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = \'users_createdAt_idx\''));
+      const indexCount = parseInt(
+        await targetDatabase.runSql("SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = 'users_createdAt_idx'"),
+      );
       expect(indexCount).to.equal(1);
     });
   });
 
-  describe('should import learning content', function() {
+  describe('should import learning content', function () {
     let fullLearningContent;
 
-    before(async function() {
+    before(async function () {
       fullLearningContent = mockLearningContentData();
       const lcmClientStub = {
         streamLearningContent: sinon.stub().returns(mockLearningContentStream()),
       };
 
-      await runLearningContent(configuration, { lcmsClient: lcmClientStub, learningContentRepository: learningContentRepository });
+      await runLearningContent(configuration, {
+        lcmsClient: lcmClientStub,
+        learningContentRepository: learningContentRepository,
+      });
     });
 
-    it('should import frameworks ', async function() {
+    it('should import frameworks ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'frameworks' });
       expect(result).to.equal(fullLearningContent.frameworks.length);
     });
 
-    it('should import areas ', async function() {
+    it('should import areas ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'areas' });
       expect(result).to.equal(fullLearningContent.areas.length);
     });
 
-    it('should import attachments ', async function() {
+    it('should import attachments ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'attachments' });
       expect(result).to.equal(fullLearningContent.attachments.length);
     });
 
-    it('should import competences ', async function() {
+    it('should import competences ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'competences' });
       expect(result).to.equal(fullLearningContent.competences.length);
     });
 
-    it('should import thematics ', async function() {
+    it('should import thematics ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'thematics' });
       expect(result).to.equal(fullLearningContent.thematics.length);
     });
 
-    it('should import tubes ', async function() {
+    it('should import tubes ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'tubes' });
       expect(result).to.equal(fullLearningContent.tubes.length);
     });
 
-    it('should import skills ', async function() {
+    it('should import skills ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'skills' });
       expect(result).to.equal(fullLearningContent.skills.length);
     });
 
-    it('should import challenges ', async function() {
+    it('should import challenges ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'challenges' });
       expect(result).to.equal(fullLearningContent.challenges.length);
     });
 
-    it('should import tutorials ', async function() {
+    it('should import tutorials ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'tutorials' });
       expect(result).to.equal(fullLearningContent.tutorials.length);
     });
 
-    it('should import missions ', async function() {
+    it('should import missions ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'missions' });
       expect(result).to.equal(fullLearningContent.missions.length);
     });
 
-    it('should import modules ', async function() {
+    it('should import modules ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'modules' });
       expect(result).to.equal(fullLearningContent.modules.length);
     });
 
-    it('should import translations ', async function() {
+    it('should import translations ', async function () {
       // then
       const result = await getCountFromTable({ targetDatabase, tableName: 'learning-content-translations' });
       expect(result).to.equal(fullLearningContent.translations.length);
     });
   });
 
-  describe('should enrich imported data', function() {
-
-    it('should create indexes', async function() {
+  describe('should enrich imported data', function () {
+    it('should create indexes', async function () {
       // then
-      const indexCount = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = \'users_createdAt_idx\''));
+      const indexCount = parseInt(
+        await targetDatabase.runSql("SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = 'users_createdAt_idx'"),
+      );
       expect(indexCount).to.equal(1);
 
       // then
-      const KEIndexCount = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = \'knowledge-elements_createdAt_idx\''));
+      const KEIndexCount = parseInt(
+        await targetDatabase.runSql(
+          "SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = 'knowledge-elements_createdAt_idx'",
+        ),
+      );
       expect(KEIndexCount).to.equal(1);
 
       // then
-      const answersIndexCount = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = \'answers_challengeId_idx\''));
+      const answersIndexCount = parseInt(
+        await targetDatabase.runSql(
+          "SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = 'answers_challengeId_idx'",
+        ),
+      );
       expect(answersIndexCount).to.equal(1);
     });
   });
-
 });

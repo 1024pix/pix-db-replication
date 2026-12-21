@@ -5,16 +5,14 @@ const pgUrlParser = pgConnectionString.parse;
 // CircleCI set up environment variables to access DB, so we need to read them here
 const DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
-import { createAndFillDatabase } from '../../test-helper.js';
-import { Database } from '../../../utils/database.js';
-
 import { createIndexes } from '../../../../src/steps/backup-restore/enrichment.js';
+import { Database } from '../../../utils/database.js';
+import { createAndFillDatabase } from '../../test-helper.js';
 
-describe('Integration | Steps | Backup restore | enrichment.js', function() {
-
+describe('Integration | Steps | Backup restore | enrichment.js', function () {
   let databaseConfig;
 
-  before(function() {
+  before(function () {
     const config = pgUrlParser(DATABASE_URL);
 
     databaseConfig = {
@@ -27,12 +25,11 @@ describe('Integration | Steps | Backup restore | enrichment.js', function() {
     databaseConfig.databaseUrl = `${databaseConfig.serverUrl}/${databaseConfig.databaseName}`;
   });
 
-  describe('createIndexes', function() {
-
-    context('according to environment variables', function() {
+  describe('createIndexes', function () {
+    context('according to environment variables', function () {
       let database;
 
-      after(function() {
+      after(function () {
         database.dropDatabase();
       });
 
@@ -41,22 +38,22 @@ describe('Integration | Steps | Backup restore | enrichment.js', function() {
           mode: 'none',
           itLabel: 'should not create indexes for tables on "none" mode',
           tables: ['knowledge-elements', 'knowledge-element-snapshots', 'answers', 'users', 'schooling-registrations'],
-          'indexCount': 0,
+          indexCount: 0,
         },
         {
           mode: 'incremental',
           itLabel: 'should not create indexes for tables on "incremental" mode',
           tables: ['knowledge-elements', 'knowledge-element-snapshots', 'answers', 'users', 'schooling-registrations'],
-          'indexCount': 0,
+          indexCount: 0,
         },
         {
           mode: '',
           itLabel: 'should create indexes for tables not specified in var env',
           tables: [],
-          'indexCount': 1,
+          indexCount: 1,
         },
       ].forEach(({ mode, itLabel, tables, indexCount }) =>
-        it(itLabel, async function() {
+        it(itLabel, async function () {
           // given
           database = await Database.create(databaseConfig);
           await createAndFillDatabase(database, databaseConfig, { createTablesNotToBeImported: true });
@@ -67,16 +64,27 @@ describe('Integration | Steps | Backup restore | enrichment.js', function() {
           await createIndexes(configuration);
 
           // then
-          const KEIndexCount = parseInt(await database.runSql('SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = \'knowledge-elements_createdAt_idx\''));
+          const KEIndexCount = parseInt(
+            await database.runSql(
+              "SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = 'knowledge-elements_createdAt_idx'",
+            ),
+          );
           expect(KEIndexCount).to.equal(indexCount);
 
           // then
-          const answersIndexCount = parseInt(await database.runSql('SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = \'answers_challengeId_idx\''));
+          const answersIndexCount = parseInt(
+            await database.runSql(
+              "SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = 'answers_challengeId_idx'",
+            ),
+          );
           expect(answersIndexCount).to.equal(indexCount);
 
-          const usersIndexCount = parseInt(await database.runSql('SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = \'users_createdAt_idx\''));
+          const usersIndexCount = parseInt(
+            await database.runSql("SELECT COUNT(1) FROM pg_indexes ndx WHERE ndx.indexname = 'users_createdAt_idx'"),
+          );
           expect(usersIndexCount).to.equal(indexCount);
-        }));
+        }),
+      );
     });
   });
 });

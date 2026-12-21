@@ -1,12 +1,12 @@
-import { expect } from '../../../test-helper.js';
 import { getLearningContentChunks } from '../../../../src/steps/learning-content/learning-content-chunks.js';
+import { expect } from '../../../test-helper.js';
 
-describe('Unit | Steps | learning-content | learning-content-chunks.js', function() {
-  describe('#getLearningContentChunks', function() {
-    it('returns chunks of values of same type', async function() {
+describe('Unit | Steps | learning-content | learning-content-chunks.js', function () {
+  describe('#getLearningContentChunks', function () {
+    it('returns chunks of values of same type', async function () {
       // given
       const chunkSize = 2;
-      const allValues = async function* () {
+      const allValues = (async function* () {
         // smaller than chunk size
         yield { type: 'type1', value: 1 };
 
@@ -31,7 +31,7 @@ describe('Unit | Steps | learning-content | learning-content-chunks.js', functio
         yield { type: 'type5', value: 13 };
         yield { type: 'type5', value: 14 };
         yield { type: 'type5', value: 15 };
-      }();
+      })();
 
       // when
       const chunks = [];
