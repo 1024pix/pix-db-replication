@@ -1,4 +1,4 @@
-import { getTablesWithReplicationModes, REPLICATION_MODE } from '../../config/index.js';
+import { getTablesExcludedFromFullReplication } from '../../config/index.js';
 import { exec, execStdOut } from '../../shared/exec.js';
 import { logger } from '../../shared/logger.js';
 import { logLockHoldersOnTablesToDrop } from './lock-holders.js';
@@ -6,7 +6,7 @@ import { logLockHoldersOnTablesToDrop } from './lock-holders.js';
 const DROP_CLIENT_TIMEOUT_MARGIN_MS = 30 * 1000;
 
 export async function dropCurrentObjects(configuration) {
-  const tablesToKeep = getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL, REPLICATION_MODE.INCREMENTAL_UPDATED_AT, REPLICATION_MODE.TO_EXCLUDE]);
+  const tablesToKeep = getTablesExcludedFromFullReplication(configuration);
   if (tablesToKeep.length > 0) {
     return dropCurrentObjectsExceptTables(configuration.DATABASE_URL, tablesToKeep, configuration.DROP_TIMEOUT_MS);
   }

@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 
-import { getTablesWithReplicationModes, REPLICATION_MODE } from '../../config/index.js';
+import { getTablesExcludedFromFullReplication } from '../../config/index.js';
 import { exec } from '../../shared/exec.js';
 import { logger } from '../../shared/logger.js';
 
@@ -9,7 +9,7 @@ export const BACKUP_FILENAME = './dump.pgsql';
 export async function createBackup(configuration, dependencies = { exec: exec }) {
   logger.info('Start create Backup');
   let excludeOptions = [];
-  const tablesToExcludeFromBackup = getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL, REPLICATION_MODE.INCREMENTAL_UPDATED_AT, REPLICATION_MODE.TO_EXCLUDE]);
+  const tablesToExcludeFromBackup = getTablesExcludedFromFullReplication(configuration);
   if (tablesToExcludeFromBackup.length > 0) {
     excludeOptions = tablesToExcludeFromBackup.reduce((excludeTablesOptions, tableName) => [...excludeTablesOptions, '--exclude-table', tableName], []);
   }

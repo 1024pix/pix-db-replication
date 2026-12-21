@@ -26,3 +26,7 @@ export function getTablesWithReplicationModes(configuration, modes = []) {
     .filter(([_, mode]) => modes.includes(mode))
     .map(([tableName, _]) => tableName);
 }
+
+export function getTablesExcludedFromFullReplication(configuration) {
+  return getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL, REPLICATION_MODE.INCREMENTAL_UPDATED_AT, REPLICATION_MODE.TO_EXCLUDE]);
+}
