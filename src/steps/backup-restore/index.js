@@ -57,6 +57,19 @@ async function writeListFileForReplication({ backupFile, configuration }) {
   const filteredObjectLines = filterObjectLines(backupObjectLines, configuration);
   logger.info(`Writing list file for replication: ${filteredObjectLines.length} objects kept out of ${backupObjectLines.length}`);
   fs.writeFileSync(RESTORE_LIST_FILENAME, filteredObjectLines.join('\n'));
+  return filteredObjectLines;
+}
+
+async function createPasswordMaskingTrigger(databaseUrl) {
+  await exec('psql', [databaseUrl, '--set', 'ON_ERROR_STOP=on',
+    '--command', `CREATE FUNCTION mask_authentication_methods_password() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        NEW."authenticationComplement" := jsonb_set(NEW."authenticationComplement", '{password}', to_jsonb(substring((NEW."authenticationComplement" -> 'password')::text, 2, 7)));
+        RETURN NEW;
+      END
+    $$`,
+    '--command', 'CREATE TRIGGER mask_authentication_methods_password BEFORE INSERT ON "authentication-methods" FOR EACH ROW WHEN (NEW."identityProvider" = \'PIX\') EXECUTE FUNCTION mask_authentication_methods_password()',
+  ]);
 }
 
 async function restoreBackup({ backupFile, databaseUrl, configuration }) {
@@ -65,15 +78,26 @@ async function restoreBackup({ backupFile, databaseUrl, configuration }) {
   try {
     // eslint-disable-next-line n/no-process-env
     const verboseOptions = process.env.NODE_ENV === 'test' ? [] : ['--verbose'];
-    await writeListFileForReplication({ backupFile, configuration });
-    await exec('pg_restore', [
+    const restoredObjectLines = await writeListFileForReplication({ backupFile, configuration });
+    const restoreOptions = [
       ...verboseOptions,
       '--jobs', configuration.PG_RESTORE_JOBS,
       '--no-owner',
       '--use-list', RESTORE_LIST_FILENAME,
       `--dbname=${databaseUrl}`,
-      backupFile,
-    ]);
+    ];
+    await exec('pg_restore', [...restoreOptions, '--section=pre-data', backupFile]);
+    const maskPasswords = restoredObjectLines.some((line) => line.includes(' TABLE DATA public authentication-methods '));
+    if (maskPasswords) {
+      await createPasswordMaskingTrigger(databaseUrl);
+    }
+    try {
+      await exec('pg_restore', [...restoreOptions, '--section=data', '--section=post-data', backupFile]);
+    } finally {
+      if (maskPasswords) {
+        await exec('psql', [databaseUrl, '--set', 'ON_ERROR_STOP=on', '--command', 'DROP FUNCTION IF EXISTS mask_authentication_methods_password() CASCADE']);
+      }
+    }
 
   } finally {
     fs.unlinkSync(backupFile);
@@ -135,7 +159,6 @@ async function addEnrichment(configuration) {
   try {
     logger.info('enrichment.add - Started');
     await enrichment.createIndexes(configuration);
-    await enrichment.updateData(configuration);
     logger.info('enrichment.add - Ended');
   } catch (error) {
     logger.error(error);
