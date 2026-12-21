@@ -8,7 +8,7 @@ const pgUrlParser = pgConnectionString.parse;
 import { Database } from '../../../utils/database.js';
 import { createAndFillDatabase, createBackup } from '../../test-helper.js';
 
-import { restoreBackup } from '../../../../src/steps/backup-restore/index.js';
+import { restoreBackup } from '../../../../src/steps/backup-restore/restore.js';
 import { replicate } from '../../../../src/steps/incremental/incremental-max-id.js';
 
 // CircleCI set up environment variables to access DB, so we need to read them here
