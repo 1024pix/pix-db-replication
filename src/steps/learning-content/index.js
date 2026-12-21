@@ -1,5 +1,5 @@
 import * as lcmsClient from './lcms-client.js';
-import * as databaseHelper from '../../shared/database-helper.js';
+import * as learningContentRepository from './learning-content-repository.js';
 import { NoLearningContentError } from './errors.js';
 import { logger } from '../../shared/logger.js';
 
@@ -196,13 +196,13 @@ const tables = [{
 },
 ];
 
-export async function run(configuration, dependencies = { databaseHelper: databaseHelper, lcmsClient: lcmsClient }) {
+export async function run(configuration, dependencies = { learningContentRepository: learningContentRepository, lcmsClient: lcmsClient }) {
   logger.info(`Learning content replication : tables ${tables.map((table) => table.name).join([', '])}`);
 
   try {
     for (const table of tables) {
-      await dependencies.databaseHelper.dropTable(table.name, configuration);
-      await dependencies.databaseHelper.createTable(table, configuration);
+      await dependencies.learningContentRepository.dropTable(table.name, configuration);
+      await dependencies.learningContentRepository.createTable(table, configuration);
     }
 
     const learningContentStream = dependencies.lcmsClient.streamLearningContent(configuration);
@@ -211,7 +211,7 @@ export async function run(configuration, dependencies = { databaseHelper: databa
       const table = getTableForType(type);
       if (table === undefined) continue;
 
-      await dependencies.databaseHelper.saveLearningContent(table, values, configuration);
+      await dependencies.learningContentRepository.saveLearningContent(table, values, configuration);
     }
   } catch (err) {
     logger.error({ err }, 'Error in learning content replication');

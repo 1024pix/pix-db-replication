@@ -3,7 +3,7 @@ import * as learningContent from '../../../../src/steps/learning-content/index.j
 
 describe('Unit | Steps | learning-content | index.js', function() {
   describe('#run', function() {
-    let databaseHelper;
+    let learningContentRepository;
     let lcmsClient;
 
     beforeEach(async function() {
@@ -12,19 +12,19 @@ describe('Unit | Steps | learning-content | index.js', function() {
         yield { type: 'areas', value: { id: 'recArea1', competenceIds: ['recCompetence'] } };
         yield { type: 'competences', value: { id: 'recCompetence', areaId: 'recArea1', skillIds: ['recSkill1'], origin: 'Pix' } };
       }
-      databaseHelper = {
+      learningContentRepository = {
         dropTable: sinon.stub(),
         createTable: sinon.stub(),
         saveLearningContent: sinon.stub(),
       };
-      databaseHelper.dropTable.resolves();
-      databaseHelper.createTable.resolves();
-      databaseHelper.saveLearningContent.resolves();
+      learningContentRepository.dropTable.resolves();
+      learningContentRepository.createTable.resolves();
+      learningContentRepository.saveLearningContent.resolves();
       lcmsClient = {
         streamLearningContent: sinon.stub().returns(mockContent()),
       };
 
-      await learningContent.run(databaseConfig, { lcmsClient: lcmsClient, databaseHelper: databaseHelper });
+      await learningContent.run(databaseConfig, { lcmsClient: lcmsClient, learningContentRepository: learningContentRepository });
     });
 
     it('should fetch learning-content from LCMS', async function() {
@@ -32,28 +32,28 @@ describe('Unit | Steps | learning-content | index.js', function() {
     });
 
     it('should drop existing learning-content tables', async function() {
-      expect(databaseHelper.dropTable.callCount).to.equal(13);
-      expect(databaseHelper.dropTable).to.have.been.calledWith('frameworks');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('areas');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('attachments');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('competences');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('thematics');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('tubes');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('skills');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('challenges');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('courses');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('tutorials');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('missions');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('learning-content-translations');
-      expect(databaseHelper.dropTable).to.have.been.calledWith('modules');
+      expect(learningContentRepository.dropTable.callCount).to.equal(13);
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('frameworks');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('areas');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('attachments');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('competences');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('thematics');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('tubes');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('skills');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('challenges');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('courses');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('tutorials');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('missions');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('learning-content-translations');
+      expect(learningContentRepository.dropTable).to.have.been.calledWith('modules');
     });
 
     it('should create learning-content tables', async function() {
-      expect(databaseHelper.createTable.callCount).to.equal(13);
+      expect(learningContentRepository.createTable.callCount).to.equal(13);
     });
 
     it('should insert learning-content data', async function() {
-      expect(databaseHelper.saveLearningContent.callCount).to.equal(2);
+      expect(learningContentRepository.saveLearningContent.callCount).to.equal(2);
     });
   });
 

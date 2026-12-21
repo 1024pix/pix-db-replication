@@ -4,7 +4,7 @@ const pgUrlParser = pgConnectionString.parse;
 import { Database } from '../../../utils/database.js';
 import { expect, sinon } from '../../../test-helper.js';
 import { mockLearningContentStream } from '../../../utils/mock-learning-content.js';
-import * as databaseHelper from '../../../../src/shared/database-helper.js';
+import * as learningContentRepository from '../../../../src/steps/learning-content/learning-content-repository.js';
 
 import { run } from '../../../../src/steps/learning-content/index.js';
 
@@ -41,7 +41,7 @@ describe('Integration | Steps | learning-content | index.js', function() {
     lcmsClient.streamLearningContent.returns(mockLearningContentStream());
 
     // when
-    await run(configuration, { lcmsClient, databaseHelper });
+    await run(configuration, { lcmsClient, learningContentRepository });
 
     // then
     const competenceRowCount = parseInt(await targetDatabase.runSql('SELECT COUNT(*) FROM competences'));
@@ -99,7 +99,7 @@ describe('Integration | Steps | learning-content | index.js', function() {
       lcmsClient.streamLearningContent.returns(mockLearningContentStream(mockLearningContentWithWeirdChallenge));
 
       // when
-      await run(configuration, { lcmsClient, databaseHelper });
+      await run(configuration, { lcmsClient, learningContentRepository });
 
       // then
       const challenges = await targetDatabase.runSql('SELECT "assessmentMaintenanceTags" FROM challenges');

@@ -2,16 +2,16 @@ import pgConnectionString from 'pg-connection-string';
 const pgUrlParser = pgConnectionString.parse;
 
 import _ from 'lodash';
-import { expect, catchErr } from '../../test-helper.js';
-import { Database } from '../../utils/database.js';
-import { mockLearningContentData } from '../../utils/mock-learning-content.js';
-import * as databaseHelper from '../../../src/shared/database-helper.js';
-import { PrimaryKeyNotNullConstraintError } from '../../../src/steps/learning-content/errors.js';
+import { expect, catchErr } from '../../../test-helper.js';
+import { Database } from '../../../utils/database.js';
+import { mockLearningContentData } from '../../../utils/mock-learning-content.js';
+import * as learningContentRepository from '../../../../src/steps/learning-content/learning-content-repository.js';
+import { PrimaryKeyNotNullConstraintError } from '../../../../src/steps/learning-content/errors.js';
 
 // eslint-disable-next-line n/no-process-env
 const DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
-describe('Integration | db-connection.js', function() {
+describe('Integration | Steps | learning-content | learning-content-repository.js', function() {
 
   let databaseConfig;
   let database;
@@ -46,7 +46,7 @@ describe('Integration | db-connection.js', function() {
       tableExists = await database.hasTable(databaseConfig.tableName);
       expect(tableExists).to.equal(true);
 
-      await databaseHelper.dropTable(databaseConfig.tableName, databaseConfig);
+      await learningContentRepository.dropTable(databaseConfig.tableName, databaseConfig);
 
       tableExists = await database.hasTable(databaseConfig.tableName);
       expect(tableExists).to.equal(false);
@@ -65,7 +65,7 @@ describe('Integration | db-connection.js', function() {
       };
       const tableName = tableStructure.name;
 
-      await databaseHelper.createTable(tableStructure, databaseConfig);
+      await learningContentRepository.createTable(tableStructure, databaseConfig);
 
       const tableExists = await database.hasTable(tableName);
       expect(tableExists).to.equal(true);
@@ -108,7 +108,7 @@ describe('Integration | db-connection.js', function() {
       const fullLearningContent = mockLearningContentData();
       const learningContent = fullLearningContent[table.name];
 
-      await databaseHelper.saveLearningContent(table, learningContent, databaseConfig);
+      await learningContentRepository.saveLearningContent(table, learningContent, databaseConfig);
 
       const challengesCount = await database.runSql('select count(*) from "challenges"');
       expect(challengesCount).to.equal('7');
@@ -136,7 +136,7 @@ describe('Integration | db-connection.js', function() {
         };
         const learningContent = fullLearningContent[table.name];
 
-        const error = await catchErr(databaseHelper.saveLearningContent)(table, learningContent, databaseConfig);
+        const error = await catchErr(learningContentRepository.saveLearningContent)(table, learningContent, databaseConfig);
 
         expect(error).to.be.instanceof(PrimaryKeyNotNullConstraintError);
 
