@@ -1,7 +1,7 @@
 /* eslint n/no-process-env: "off" */
 import { logger } from '../shared/logger.js';
 
-const extractConfigurationFromEnvironment = function() {
+export const extractConfigurationFromEnvironment = function() {
   loadEnvironmentVariableFromFileIfNotOnPaas();
   const extractedConfiguration = extractConfigurationFromEnvironmentVariable();
   return extractedConfiguration;
@@ -63,4 +63,3 @@ const extractIntegerWithDefault = function(arg, defaultValue) {
   const value = parseInt(arg, 10);
   return isNaN(value) ? defaultValue : value;
 };
-export { extractConfigurationFromEnvironment };

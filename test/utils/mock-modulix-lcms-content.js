@@ -1,4 +1,4 @@
-function mockModulixLcmsContent() {
+export function mockModulixLcmsContent() {
   return [
     {
       'id': '6282925d-4775-4bca-b513-4c3009ec5886',
@@ -43,5 +43,3 @@ function mockModulixLcmsContent() {
       'version': '2.7',
     } ];
 }
-
-export { mockModulixLcmsContent };

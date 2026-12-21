@@ -1,4 +1,4 @@
-function prepareLearningContentValueBeforeInsertion(learningContentItem, fieldStructure) {
+export function prepareLearningContentValueBeforeInsertion(learningContentItem, fieldStructure) {
   const learningContentValue = learningContentItem[fieldStructure.name];
   const value = fieldStructure.extractor ? fieldStructure.extractor(learningContentItem) : learningContentValue;
   if (!Array.isArray(value)) {
@@ -11,7 +11,3 @@ function escapeSpecialCharacters(value) {
   if (!value) return value;
   return '"' + value.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"';
 }
-
-export {
-  prepareLearningContentValueBeforeInsertion,
-};

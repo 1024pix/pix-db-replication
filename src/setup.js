@@ -11,14 +11,10 @@ function installPostgresClient(configuration) {
   return exec('dbclient-fetcher', [ 'pgsql', configuration.PG_CLIENT_VERSION ]);
 }
 
-async function pgclientSetup(configuration) {
+export async function pgclientSetup(configuration) {
   // eslint-disable-next-line n/no-process-env
   if (process.env.NODE_ENV === 'production') {
     await setupPath();
     await installPostgresClient(configuration);
   }
 }
-
-export {
-  pgclientSetup,
-};

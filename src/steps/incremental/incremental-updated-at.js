@@ -31,7 +31,7 @@ async function getColumns(databaseUrl, table) {
   ]);
 }
 
-async function replicate(configuration, table) {
+export async function replicate(configuration, table) {
   const targetColumns = await getColumns(configuration.TARGET_DATABASE_URL, table);
   if (!targetColumns) {
     throw new Error(`${table} table not found on target database`);
@@ -96,7 +96,3 @@ async function replicate(configuration, table) {
     `Total of ${table} upserted ` + totalRecordsUpserted,
   );
 }
-
-export {
-  replicate,
-};

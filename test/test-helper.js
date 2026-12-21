@@ -1,8 +1,5 @@
-import axios from 'axios';
 import sinon from 'sinon';
 import * as chai from 'chai';
-import nock from 'nock';
-const { expect } = chai;
 import sinonChai from 'sinon-chai';
 chai.use(sinonChai);
 
@@ -10,7 +7,13 @@ afterEach(function() {
   sinon.restore();
 });
 
-function catchErr(promiseFn, ctx) {
+/* eslint-disable mocha/no-exports */
+export { default as axios } from 'axios';
+export { default as nock } from 'nock';
+export { default as sinon } from 'sinon';
+export const { expect } = chai;
+
+export function catchErr(promiseFn, ctx) {
   return async (...args) => {
     try {
       await promiseFn.call(ctx, ...args);
@@ -20,12 +23,3 @@ function catchErr(promiseFn, ctx) {
     }
   };
 }
-
-// eslint-disable-next-line mocha/no-exports
-export {
-  axios,
-  catchErr,
-  expect,
-  nock,
-  sinon,
-};

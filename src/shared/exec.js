@@ -13,7 +13,7 @@ function sanitizeCredentials(text) {
   return text.replace(db_credentials_regex, 'postgres://*:*');
 }
 
-async function execStdOut(cmd, args) {
+export async function execStdOut(cmd, args) {
   try {
     const { stdout } = await execa({ stdout: [transform], stderr: 'inherit' })`${cmd} ${args}`;
     return stdout;
@@ -22,7 +22,7 @@ async function execStdOut(cmd, args) {
   }
 }
 
-async function execShell(cmdline) {
+export async function execShell(cmdline) {
   try {
     const { stdout } = await execa({ stdout: [transform], stderr: 'inherit', shell: true })`${cmdline}`;
     return stdout;
@@ -31,7 +31,7 @@ async function execShell(cmdline) {
   }
 }
 
-async function exec(cmd, args, timeout) {
+export async function exec(cmd, args, timeout) {
   try {
     const { stdout } = await execa({ stdout: [transform], stderr: 'inherit', timeout }) `${cmd} ${args}`;
     return stdout;
@@ -42,9 +42,3 @@ async function exec(cmd, args, timeout) {
     throw new Error(sanitizeCredentials(error.shortMessage), { cause: error });
   }
 }
-
-export {
-  execStdOut,
-  execShell,
-  exec,
-};

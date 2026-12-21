@@ -5,7 +5,7 @@ import { execStdOut } from '../../shared/exec.js';
 import { logger } from '../../shared/logger.js';
 import { escapeSQLIdentifier } from './utils.js';
 
-async function replicate(configuration, table) {
+export async function replicate(configuration, table) {
   const req = `SELECT MAX(id) FROM "${table}"`;
   const maxIdStr = await execStdOut('psql', [configuration.TARGET_DATABASE_URL, '--tuples-only', '--command', req]);
   const lastRecordIndexTargetBeforeReplication = parseInt(maxIdStr);
@@ -70,7 +70,3 @@ async function replicate(configuration, table) {
     `Total of ${table} imported ` + totalRecordsReplicated,
   );
 }
-
-export {
-  replicate,
-};
