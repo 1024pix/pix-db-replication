@@ -3,7 +3,7 @@ import pg from 'pg';
 import pgConnectionString from 'pg-connection-string';
 const pgUrlParser = pgConnectionString.parse;
 
-import { createBackupAndCreateEmptyDatabase, createAndFillDatabase, createBackup } from '../../test-helper.js';
+import { createBackupAndCreateEmptyDatabase, createAndFillDatabase } from '../../test-helper.js';
 import { Database } from '../../../utils/database.js';
 
 import { catchErr, expect, sinon } from '../../../test-helper.js';
@@ -52,6 +52,11 @@ describe('Integration | Steps | Backup restore | index.js', function() {
 
     });
 
+    beforeEach(async function() {
+      sourceDatabase = await Database.create(sourceDatabaseConfig);
+      targetDatabase = await Database.create(targetDatabaseConfig);
+    });
+
     afterEach(async function() {
       await sourceDatabase.dropDatabase();
       await targetDatabase.dropDatabase();
@@ -73,9 +78,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
           PG_RESTORE_JOBS: 1,
           PG_DUMP_COMPRESS_MODE: 'gzip',
         };
-        sourceDatabase = await Database.create(sourceDatabaseConfig);
         await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-        targetDatabase = await Database.create(targetDatabaseConfig);
 
         // when
         await steps.backupAndRestore(configuration);
@@ -113,9 +116,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
           },
           PG_RESTORE_JOBS: 1,
         };
-        sourceDatabase = await Database.create(sourceDatabaseConfig);
         await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-        targetDatabase = await Database.create(targetDatabaseConfig);
 
         // when
         await steps.backupAndRestore(configuration);
@@ -149,9 +150,7 @@ describe('Integration | Steps | Backup restore | index.js', function() {
           BACKUP_MODE: {},
           PG_RESTORE_JOBS: 1,
         };
-        sourceDatabase = await Database.create(sourceDatabaseConfig);
         await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-        targetDatabase = await Database.create(targetDatabaseConfig);
 
         // when
         await steps.backupAndRestore(configuration);
@@ -172,6 +171,263 @@ describe('Integration | Steps | Backup restore | index.js', function() {
         expect(isKnowledgeElementSnapshotsRestored).to.equal(1);
       });
 
+    });
+
+    context('On specific tables, when restore is done incrementally (and not by backup)', function() {
+
+      it('should preserve data', async function() {
+        // given
+
+        // Day 1
+        await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+        const firstDayConfiguration = {
+          SOURCE_DATABASE_URL,
+          DATABASE_URL: targetDatabaseConfig.databaseUrl,
+          BACKUP_MODE: {},
+          PG_RESTORE_JOBS: 4,
+        };
+        await steps.backupAndRestore(firstDayConfiguration);
+
+        const answersCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM answers'));
+        expect(answersCountBefore).not.to.equal(0);
+
+        const knowledgeElementsCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-elements"'));
+        expect(knowledgeElementsCountBefore).not.to.equal(0);
+
+        const knowledgeElementSnapshotsCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-element-snapshots"'));
+        expect(knowledgeElementSnapshotsCountBefore).not.to.equal(0);
+
+        await sourceDatabase.dropDatabase();
+
+        // Day 2
+        await sourceDatabase.createDatabase();
+        await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+
+        // when
+        const secondDayConfiguration = {
+          SOURCE_DATABASE_URL,
+          BACKUP_MODE: {
+            'knowledge-elements': 'incremental',
+            'knowledge-element-snapshots': 'incremental',
+            'answers': 'incremental',
+          },
+          DATABASE_URL: targetDatabase._databaseUrl,
+          PG_RESTORE_JOBS: 4,
+        };
+        await steps.backupAndRestore(secondDayConfiguration);
+
+        // then
+        const answersCountAfter = parseInt(await targetDatabase.runSql('SELECT  COUNT(1) FROM answers'));
+        expect(answersCountBefore).to.equal(answersCountAfter);
+
+        // then
+        const knowledgeElementsCountAfter = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-elements"'));
+        expect(knowledgeElementsCountBefore).to.equal(knowledgeElementsCountAfter);
+
+        // then
+        const knowledgeElementSnapshotsCountAfter = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-element-snapshots"'));
+        expect(knowledgeElementSnapshotsCountBefore).to.equal(knowledgeElementSnapshotsCountAfter);
+      });
+
+      it('should restore data on other tables', async function() {
+        // Day 1
+
+        // Source: fill database
+        await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true, createForeignKeys: true });
+
+        // Target : backup and restore
+        const firstDayTargetConfiguration = {
+          SOURCE_DATABASE_URL,
+          PG_RESTORE_JOBS: 4,
+          DATABASE_URL: targetDatabase._databaseUrl,
+          RESTORE_FK_CONSTRAINTS: 'true',
+          BACKUP_MODE: {},
+        };
+
+        await steps.backupAndRestore(firstDayTargetConfiguration);
+
+        const referencingCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM referencing'));
+        expect(referencingCountBefore).not.to.equal(0);
+
+        // Day 2
+
+        // Source : add data
+        await sourceDatabase.runSql(`INSERT INTO ${sourceDatabaseConfig.tableName}(id) VALUES(${sourceDatabaseConfig.tableRowCount + 1})`);
+        await sourceDatabase.runSql('INSERT INTO referencing (id) VALUES (3)');
+
+        // Target : backup and restore
+        const secondDayTargetConfiguration = {
+          SOURCE_DATABASE_URL,
+          PG_RESTORE_JOBS: 4,
+          DATABASE_URL: targetDatabase._databaseUrl,
+          RESTORE_FK_CONSTRAINTS: 'false',
+          BACKUP_MODE: {
+            'knowledge-elements': 'incremental',
+            'knowledge-element-snapshots': 'incremental',
+            'answers': 'incremental' },
+        };
+
+        // when
+        await steps.backupAndRestore(secondDayTargetConfiguration);
+
+        // then
+        const countAfter = parseInt(await targetDatabase.runSql(`SELECT COUNT(1) FROM ${sourceDatabaseConfig.tableName}`));
+        expect(countAfter).to.equal(sourceDatabaseConfig.tableRowCount + 1);
+
+        const referencingCountAfter = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM referencing'));
+        expect(referencingCountAfter).to.equal(referencingCountBefore + 1);
+      });
+    });
+
+    context('When tables are excluded from a pattern', function() {
+      it('should not drop the tables', async function() {
+        // given
+        await targetDatabase.runSql('CREATE TABLE "data_test_1" (id int NOT NULL PRIMARY KEY, metric int not null)');
+        await targetDatabase.runSql('INSERT INTO "data_test_1" (id, metric) VALUES (1, 123)');
+        await targetDatabase.runSql('CREATE TABLE "data_test_2" (id int NOT NULL PRIMARY KEY, metric int not null)');
+        await targetDatabase.runSql('INSERT INTO "data_test_2" (id, metric) VALUES (1, 456)');
+        await targetDatabase.runSql('CREATE TABLE "table_with_data_inside" (id int NOT NULL PRIMARY KEY, metric int not null)');
+        await targetDatabase.runSql('INSERT INTO "table_with_data_inside" (id, metric) VALUES (1, 456)');
+        await targetDatabase.runSql('CREATE TABLE "table_with_answers_inside" (id int NOT NULL PRIMARY KEY)');
+        await targetDatabase.runSql('INSERT INTO "table_with_answers_inside" (id) VALUES (1)');
+
+        // when
+        await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+        const configuration = {
+          SOURCE_DATABASE_URL,
+          BACKUP_MODE: {
+            'knowledge-elements': 'incremental',
+            'knowledge-element-snapshots': 'incremental',
+            'answers': 'incremental',
+            'data_*': 'none',
+          },
+          DATABASE_URL: targetDatabase._databaseUrl,
+          PG_RESTORE_JOBS: 4,
+        };
+        await steps.backupAndRestore(configuration);
+
+        // then
+        const dataTest1Count = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "data_test_1"'));
+        expect(dataTest1Count).to.equal(1);
+
+        const dataTest2Count = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "data_test_2"'));
+        expect(dataTest2Count).to.equal(1);
+
+        const tableWithDataInsideCount = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'table_with_data_inside\''));
+        expect(tableWithDataInsideCount).to.equal(0);
+
+        const tableWithAnswersInsideCount = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'table_with_answers_inside\''));
+        expect(tableWithAnswersInsideCount).to.equal(0);
+      });
+    });
+
+    it('should not fail when database contains plpgsql source (pg functions)', async function() {
+      // given
+
+      // Day 1
+      await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+      const firstDayTargetConfiguration = { SOURCE_DATABASE_URL, DATABASE_URL: targetDatabaseConfig.databaseUrl, BACKUP_MODE: {}, PG_RESTORE_JOBS: 4 };
+      await steps.backupAndRestore(firstDayTargetConfiguration);
+      await sourceDatabase.dropDatabase();
+
+      // Day 2
+      sourceDatabase = await Database.create(sourceDatabaseConfig);
+      await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true, createFunction: true });
+      const secondDayTargetConfiguration = {
+        SOURCE_DATABASE_URL,
+        BACKUP_MODE: {
+          'knowledge-elements': 'incremental',
+          'knowledge-element-snapshots': 'incremental',
+          'answers': 'incremental',
+        },
+        DATABASE_URL: targetDatabase._databaseUrl,
+        PG_RESTORE_JOBS: 4,
+      };
+      let result;
+
+      try {
+        await steps.backupAndRestore(secondDayTargetConfiguration);
+      } catch (err) {
+        result = err;
+      }
+      // when
+      // then
+      expect(result).not.instanceOf(Error);
+    });
+
+    it('should not fail when database contains custom views', async function() {
+      // given
+
+      // Day 1
+      const firstDayTargetConfiguration = { SOURCE_DATABASE_URL, BACKUP_MODE: {}, PG_RESTORE_JOBS: 4,
+        DATABASE_URL: targetDatabase._databaseUrl };
+      await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true, createViews: true });
+      await steps.backupAndRestore(firstDayTargetConfiguration);
+
+      // Day 2
+      sourceDatabase = await Database.create(sourceDatabaseConfig);
+      await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true, createViews: true });
+      const secondDayTargetConfiguration = {
+        SOURCE_DATABASE_URL,
+        BACKUP_MODE: {
+          'knowledge-elements': 'incremental',
+          'knowledge-element-snapshots': 'incremental',
+          'answers': 'incremental',
+        },
+        DATABASE_URL: targetDatabase._databaseUrl,
+        PG_RESTORE_JOBS: 4,
+      };
+      let result;
+
+      try {
+        await steps.backupAndRestore(secondDayTargetConfiguration);
+      } catch (err) {
+        result = err;
+      }
+      // when
+      // then
+      expect(result).not.instanceOf(Error);
+    });
+
+    it('should cancel the drop on the server and release its locks when a lock is held longer than the timeout', async function() {
+      // given
+      const firstDayTargetConfiguration = { SOURCE_DATABASE_URL, BACKUP_MODE: {}, PG_RESTORE_JOBS: 4, DATABASE_URL: targetDatabase._databaseUrl };
+      await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+      await steps.backupAndRestore(firstDayTargetConfiguration);
+
+      sourceDatabase = await Database.create(sourceDatabaseConfig);
+      await createAndFillDatabase(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
+      const secondDayTargetConfiguration = {
+        SOURCE_DATABASE_URL,
+        BACKUP_MODE: { 'answers': 'incremental' },
+        DATABASE_URL: targetDatabase._databaseUrl,
+        DROP_TIMEOUT_MS: 1000,
+        PG_RESTORE_JOBS: 4,
+      };
+
+      const lockHolder = new pg.Client(targetDatabase._databaseUrl);
+      await lockHolder.connect();
+      await lockHolder.query(`BEGIN; LOCK TABLE ${targetDatabaseConfig.tableName} IN ACCESS SHARE MODE`);
+
+      sinon.stub(logger, 'error');
+
+      try {
+        // when
+        const error = await catchErr(steps.backupAndRestore)(secondDayTargetConfiguration);
+
+        // then
+        expect(error).to.be.instanceOf(Error);
+        expect(error.message).not.to.contain('timed out');
+        const pendingDrops = await targetDatabase.runSql('SELECT COUNT(*) FROM pg_stat_activity WHERE query ILIKE \'%drop table%\' AND pid <> pg_backend_pid()');
+        expect(pendingDrops).to.equal('0');
+        expect(logger.error).to.have.been.calledWithMatch(
+          { lock_holders: [sinon.match({ pid: lockHolder.processID, tables: targetDatabaseConfig.tableName })] },
+          'Sessions holding locks on tables to drop',
+        );
+      } finally {
+        await lockHolder.query('ROLLBACK');
+        await lockHolder.end();
+      }
     });
 
   });
@@ -490,298 +746,6 @@ describe('Integration | Steps | Backup restore | index.js', function() {
         expect(await database.hasTable('authentication-methods')).to.be.false;
         expect(await database.hasTable(databaseConfig.tableName)).to.be.true;
       });
-    });
-  });
-
-  describe('#dropObjectAndRestoreBackup', function() {
-    let sourceDatabase;
-    let targetDatabase;
-    let sourceDatabaseConfig;
-    let targetDatabaseConfig;
-
-    before(async function() {
-      const rawSourceDataBaseConfig = pgUrlParser(SOURCE_DATABASE_URL);
-
-      sourceDatabaseConfig = {
-        serverUrl: `postgres://${rawSourceDataBaseConfig.user}@${rawSourceDataBaseConfig.host}:${rawSourceDataBaseConfig.port}`,
-        databaseName: rawSourceDataBaseConfig.database,
-        tableName: 'test_table',
-        tableRowCount: 100000,
-      };
-
-      sourceDatabaseConfig.databaseUrl = `${sourceDatabaseConfig.serverUrl}/${sourceDatabaseConfig.databaseName}`;
-
-      const rawTargetDataBaseConfig = pgUrlParser(TARGET_DATABASE_URL);
-
-      targetDatabaseConfig = {
-        serverUrl: `postgres://${rawSourceDataBaseConfig.user}@${rawTargetDataBaseConfig.host}:${rawTargetDataBaseConfig.port}`,
-        databaseName: rawTargetDataBaseConfig.database,
-        tableName: 'test_table',
-        tableRowCount: 100000,
-      };
-
-      targetDatabaseConfig.databaseUrl = `${targetDatabaseConfig.serverUrl}/${targetDatabaseConfig.databaseName}`;
-
-    });
-
-    beforeEach(async function() {
-      sourceDatabase = await Database.create(sourceDatabaseConfig);
-      targetDatabase = await Database.create(targetDatabaseConfig);
-    });
-
-    async function createBackUpFromSourceAndRestoreToTarget(sourceDatabase, sourceDatabaseConfig, targetDatabaseUrl, configuration) {
-      const backupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-      await restore.restoreBackup({ backupFile, databaseUrl: targetDatabaseUrl, configuration });
-    }
-
-    context('On specific tables, when restore is done incrementally (and not by backup)', function() {
-
-      it('should preserve data', async function() {
-        // given
-
-        // Day 1
-        const firstDayConfiguration = {
-          BACKUP_MODE: {},
-          PG_RESTORE_JOBS: 4,
-        };
-        await createBackUpFromSourceAndRestoreToTarget(sourceDatabase, sourceDatabaseConfig, targetDatabaseConfig.databaseUrl, firstDayConfiguration);
-
-        const answersCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM answers'));
-        expect(answersCountBefore).not.to.equal(0);
-
-        const knowledgeElementsCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-elements"'));
-        expect(knowledgeElementsCountBefore).not.to.equal(0);
-
-        const knowledgeElementSnapshotsCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-element-snapshots"'));
-        expect(knowledgeElementSnapshotsCountBefore).not.to.equal(0);
-
-        await sourceDatabase.dropDatabase();
-
-        // Day 2
-        await sourceDatabase.createDatabase();
-        const secondDayBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-
-        // when
-        const secondDayConfiguration = {
-          BACKUP_MODE: {
-            'knowledge-elements': 'incremental',
-            'knowledge-element-snapshots': 'incremental',
-            'answers': 'incremental',
-          },
-          DATABASE_URL: targetDatabase._databaseUrl,
-          PG_RESTORE_JOBS: 4,
-        };
-        await steps.dropObjectAndRestoreBackup(secondDayBackupFile, secondDayConfiguration);
-
-        // then
-        const answersCountAfter = parseInt(await targetDatabase.runSql('SELECT  COUNT(1) FROM answers'));
-        expect(answersCountBefore).to.equal(answersCountAfter);
-
-        // then
-        const knowledgeElementsCountAfter = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-elements"'));
-        expect(knowledgeElementsCountBefore).to.equal(knowledgeElementsCountAfter);
-
-        // then
-        const knowledgeElementSnapshotsCountAfter = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "knowledge-element-snapshots"'));
-        expect(knowledgeElementSnapshotsCountBefore).to.equal(knowledgeElementSnapshotsCountAfter);
-      });
-
-      it('should restore data on other tables', async function() {
-        // Day 1
-
-        // Source: create backup
-        const sourceDatabase = await Database.create(sourceDatabaseConfig);
-        const firstDaySourceBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true, createForeignKeys: true, dropDatabase: false });
-
-        // Target : restore backup
-        const targetDatabase = await Database.create(targetDatabaseConfig);
-
-        const firstDayTargetConfiguration = {
-          PG_RESTORE_JOBS: 4,
-          DATABASE_URL: targetDatabase._databaseUrl,
-          RESTORE_FK_CONSTRAINTS: 'true',
-          BACKUP_MODE: {},
-        };
-
-        await steps.dropObjectAndRestoreBackup(firstDaySourceBackupFile, firstDayTargetConfiguration);
-
-        const referencingCountBefore = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM referencing'));
-        expect(referencingCountBefore).not.to.equal(0);
-
-        // Day 2
-
-        // Source : add data and create backup
-        await sourceDatabase.runSql(`INSERT INTO ${sourceDatabaseConfig.tableName}(id) VALUES(${sourceDatabaseConfig.tableRowCount + 1})`);
-        await sourceDatabase.runSql('INSERT INTO referencing (id) VALUES (3)');
-        const secondDaySourceBackupFile = await sourceDatabase.createBackup();
-
-        // Target : restore backup
-        const secondDayTargetConfiguration = {
-          PG_RESTORE_JOBS: 4,
-          DATABASE_URL: targetDatabase._databaseUrl,
-          RESTORE_FK_CONSTRAINTS: 'false',
-          BACKUP_MODE: {
-            'knowledge-elements': 'incremental',
-            'knowledge-element-snapshots': 'incremental',
-            'answers': 'incremental' },
-        };
-
-        // when
-        await steps.dropObjectAndRestoreBackup(secondDaySourceBackupFile, secondDayTargetConfiguration);
-
-        // then
-        const countAfter = parseInt(await targetDatabase.runSql(`SELECT COUNT(1) FROM ${sourceDatabaseConfig.tableName}`));
-        expect(countAfter).to.equal(sourceDatabaseConfig.tableRowCount + 1);
-
-        const referencingCountAfter = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM referencing'));
-        expect(referencingCountAfter).to.equal(referencingCountBefore + 1);
-      });
-    });
-
-    context('When tables are excluded from a pattern', function() {
-      it('should not drop the tables', async function() {
-        // given
-        await targetDatabase.runSql('CREATE TABLE "data_test_1" (id int NOT NULL PRIMARY KEY, metric int not null)');
-        await targetDatabase.runSql('INSERT INTO "data_test_1" (id, metric) VALUES (1, 123)');
-        await targetDatabase.runSql('CREATE TABLE "data_test_2" (id int NOT NULL PRIMARY KEY, metric int not null)');
-        await targetDatabase.runSql('INSERT INTO "data_test_2" (id, metric) VALUES (1, 456)');
-        await targetDatabase.runSql('CREATE TABLE "table_with_data_inside" (id int NOT NULL PRIMARY KEY, metric int not null)');
-        await targetDatabase.runSql('INSERT INTO "table_with_data_inside" (id, metric) VALUES (1, 456)');
-        await targetDatabase.runSql('CREATE TABLE "table_with_answers_inside" (id int NOT NULL PRIMARY KEY)');
-        await targetDatabase.runSql('INSERT INTO "table_with_answers_inside" (id) VALUES (1)');
-
-        // when
-        const backupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-        const configuration = {
-          BACKUP_MODE: {
-            'knowledge-elements': 'incremental',
-            'knowledge-element-snapshots': 'incremental',
-            'answers': 'incremental',
-            'data_*': 'none',
-          },
-          DATABASE_URL: targetDatabase._databaseUrl,
-          PG_RESTORE_JOBS: 4,
-        };
-        await steps.dropObjectAndRestoreBackup(backupFile, configuration);
-
-        // then
-        const dataTest1Count = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "data_test_1"'));
-        expect(dataTest1Count).to.equal(1);
-
-        const dataTest2Count = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM "data_test_2"'));
-        expect(dataTest2Count).to.equal(1);
-
-        const tableWithDataInsideCount = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'table_with_data_inside\''));
-        expect(tableWithDataInsideCount).to.equal(0);
-
-        const tableWithAnswersInsideCount = parseInt(await targetDatabase.runSql('SELECT COUNT(1) FROM information_schema.tables t WHERE t.table_name = \'table_with_answers_inside\''));
-        expect(tableWithAnswersInsideCount).to.equal(0);
-      });
-    });
-
-    it('should not fail when database contains plpgsql source (pg functions)', async function() {
-      // given
-
-      // Day 1
-      const firstDayTargetConfiguration = { BACKUP_MODE: {}, PG_RESTORE_JOBS: 4 };
-      await createBackUpFromSourceAndRestoreToTarget(sourceDatabase, sourceDatabaseConfig, targetDatabaseConfig.databaseUrl, firstDayTargetConfiguration);
-      await sourceDatabase.dropDatabase();
-
-      // Day 2
-      sourceDatabase = await Database.create(sourceDatabaseConfig);
-      const secondDayBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true, createFunction: true });
-      const secondDayTargetConfiguration = {
-        BACKUP_MODE: {
-          'knowledge-elements': 'incremental',
-          'knowledge-element-snapshots': 'incremental',
-          'answers': 'incremental',
-        },
-        DATABASE_URL: targetDatabase._databaseUrl,
-        PG_RESTORE_JOBS: 4,
-      };
-      let result;
-
-      try {
-        await steps.dropObjectAndRestoreBackup(secondDayBackupFile, secondDayTargetConfiguration);
-      } catch (err) {
-        result = err;
-      }
-      // when
-      // then
-      expect(result).not.instanceOf(Error);
-    });
-
-    it('should not fail when database contains custom views', async function() {
-      // given
-
-      // Day 1
-      const firstDayTargetConfiguration = { BACKUP_MODE: {}, PG_RESTORE_JOBS: 4,
-        DATABASE_URL: targetDatabase._databaseUrl };
-      const firstDayBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true, createViews: true });
-      await steps.dropObjectAndRestoreBackup(firstDayBackupFile, firstDayTargetConfiguration);
-
-      // Day 2
-      sourceDatabase = await Database.create(sourceDatabaseConfig);
-      const secondDayBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true, createViews: true });
-      const secondDayTargetConfiguration = {
-        BACKUP_MODE: {
-          'knowledge-elements': 'incremental',
-          'knowledge-element-snapshots': 'incremental',
-          'answers': 'incremental',
-        },
-        DATABASE_URL: targetDatabase._databaseUrl,
-        PG_RESTORE_JOBS: 4,
-      };
-      let result;
-
-      try {
-        await steps.dropObjectAndRestoreBackup(secondDayBackupFile, secondDayTargetConfiguration);
-      } catch (err) {
-        result = err;
-      }
-      // when
-      // then
-      expect(result).not.instanceOf(Error);
-    });
-
-    it('should cancel the drop on the server and release its locks when a lock is held longer than the timeout', async function() {
-      // given
-      const firstDayTargetConfiguration = { BACKUP_MODE: {}, PG_RESTORE_JOBS: 4, DATABASE_URL: targetDatabase._databaseUrl };
-      const firstDayBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-      await steps.dropObjectAndRestoreBackup(firstDayBackupFile, firstDayTargetConfiguration);
-
-      sourceDatabase = await Database.create(sourceDatabaseConfig);
-      const secondDayBackupFile = await createBackup(sourceDatabase, sourceDatabaseConfig, { createTablesNotToBeImported: true });
-      const secondDayTargetConfiguration = {
-        BACKUP_MODE: { 'answers': 'incremental' },
-        DATABASE_URL: targetDatabase._databaseUrl,
-        DROP_TIMEOUT_MS: 1000,
-        PG_RESTORE_JOBS: 4,
-      };
-
-      const lockHolder = new pg.Client(targetDatabase._databaseUrl);
-      await lockHolder.connect();
-      await lockHolder.query(`BEGIN; LOCK TABLE ${targetDatabaseConfig.tableName} IN ACCESS SHARE MODE`);
-
-      sinon.stub(logger, 'error');
-
-      try {
-        // when
-        const error = await catchErr(steps.dropObjectAndRestoreBackup)(secondDayBackupFile, secondDayTargetConfiguration);
-
-        // then
-        expect(error).to.be.instanceOf(Error);
-        expect(error.message).not.to.contain('timed out');
-        const pendingDrops = await targetDatabase.runSql('SELECT COUNT(*) FROM pg_stat_activity WHERE query ILIKE \'%drop table%\' AND pid <> pg_backend_pid()');
-        expect(pendingDrops).to.equal('0');
-        expect(logger.error).to.have.been.calledWithMatch(
-          { lock_holders: [sinon.match({ pid: lockHolder.processID, tables: targetDatabaseConfig.tableName })] },
-          'Sessions holding locks on tables to drop',
-        );
-      } finally {
-        await lockHolder.query('ROLLBACK');
-        await lockHolder.end();
-      }
     });
   });
 
