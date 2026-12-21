@@ -400,6 +400,95 @@ describe('Integration | Steps | Backup restore | index.js', function() {
       });
 
     });
+
+    context('authentication-methods password masking', function() {
+      let database;
+
+      afterEach(async function() {
+        await database.dropDatabase();
+      });
+
+      it('should mask PIX passwords during restore', async function() {
+        // given
+        database = await Database.create(databaseConfig);
+        const backupFile = await createBackupAndCreateEmptyDatabase(database, databaseConfig, { createTablesNotToBeImported: true });
+        const configuration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
+
+        // when
+        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+
+        // then
+        const passwords = await database.runSql('SELECT "authenticationComplement" ->> \'password\' FROM "authentication-methods" ORDER BY id');
+        expect(passwords).to.equal('$2a$05$\n$2a$05$');
+      });
+
+      it('should keep the other authenticationComplement fields unchanged', async function() {
+        // given
+        database = await Database.create(databaseConfig);
+        await createAndFillDatabase(database, databaseConfig, { createTablesNotToBeImported: true });
+        await database.runSql('INSERT INTO "authentication-methods"(id, "identityProvider", "authenticationComplement") VALUES (3, \'PIX\', \'{"password":"$2a$05$hHah7.eUI87YP7NrkuZ9YO0/inHOD.JxJoFvaGiZKfffBIdH00000","shouldChangePassword":true}\'::jsonb)');
+        const backupFile = await database.createBackup();
+        await database.dropDatabase();
+        await database.createDatabase();
+        const configuration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
+
+        // when
+        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+
+        // then
+        const authenticationComplement = await database.runSql('SELECT "authenticationComplement" FROM "authentication-methods" WHERE id = 3');
+        expect(JSON.parse(authenticationComplement)).to.deep.equal({ password: '$2a$05$', shouldChangePassword: true });
+      });
+
+      it('should not mask passwords of other identity providers', async function() {
+        // given
+        database = await Database.create(databaseConfig);
+        await createAndFillDatabase(database, databaseConfig, { createTablesNotToBeImported: true });
+        const otherProviderPassword = '$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
+        await database.runSql(`INSERT INTO "authentication-methods"(id, "identityProvider", "authenticationComplement") VALUES (3, 'OTHER', '{"password":"${otherProviderPassword}"}'::jsonb)`);
+        const backupFile = await database.createBackup();
+        await database.dropDatabase();
+        await database.createDatabase();
+        const configuration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
+
+        // when
+        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+
+        // then
+        const password = await database.runSql('SELECT "authenticationComplement" ->> \'password\' FROM "authentication-methods" WHERE "identityProvider" = \'OTHER\'');
+        expect(password).to.equal(otherProviderPassword);
+      });
+
+      it('should not leave the masking trigger nor its function after restore', async function() {
+        // given
+        database = await Database.create(databaseConfig);
+        const backupFile = await createBackupAndCreateEmptyDatabase(database, databaseConfig, { createTablesNotToBeImported: true });
+        const configuration = { BACKUP_MODE: {}, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
+
+        // when
+        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+
+        // then
+        const triggerCount = await database.runSql('SELECT COUNT(*) FROM pg_trigger WHERE tgrelid = \'"authentication-methods"\'::regclass AND NOT tgisinternal');
+        const functionCount = await database.runSql('SELECT COUNT(*) FROM pg_proc WHERE proname = \'mask_authentication_methods_password\'');
+        expect(triggerCount).to.equal('0');
+        expect(functionCount).to.equal('0');
+      });
+
+      it('should restore without masking when authentication-methods is not restored', async function() {
+        // given
+        database = await Database.create(databaseConfig);
+        const backupFile = await createBackupAndCreateEmptyDatabase(database, databaseConfig, { createTablesNotToBeImported: true });
+        const configuration = { BACKUP_MODE: { 'authentication-methods': 'none' }, RESTORE_FK_CONSTRAINTS: 'false', PG_RESTORE_JOBS: 4 };
+
+        // when
+        await steps.restoreBackup({ backupFile, databaseUrl: databaseConfig.databaseUrl, configuration });
+
+        // then
+        expect(await database.hasTable('authentication-methods')).to.be.false;
+        expect(await database.hasTable(databaseConfig.tableName)).to.be.true;
+      });
+    });
   });
 
   describe('#dropObjectAndRestoreBackup', function() {

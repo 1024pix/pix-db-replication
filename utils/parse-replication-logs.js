@@ -14,8 +14,6 @@ const START_INCREMENTAL = 'Start incremental replication';
 const END_INCREMENTAL = 'Incremental replication done';
 const START_LCMS = 'learningContent.run - Started';
 const END_LCMS = 'learningContent.run - Ended';
-const START_UPDATE_AUTH_METHODS = 'UPDATE \\"authentication-methods\\" - Started';
-const END_UPDATE_AUTH_METHODS = 'UPDATE \\"authentication-methods\\" - Ended';
 
 function log(args) {
   // eslint-disable-next-line no-console
@@ -76,15 +74,12 @@ async function main() {
     const endIncrementalTimestamp = _extractTimestampFromContent(logLines, END_INCREMENTAL);
     const startLearningContentTimestamp = _extractTimestampFromContent(logLines, START_LCMS);
     const endLearningContentTimestamp = _extractTimestampFromContent(logLines, END_LCMS);
-    const startUpdateAuthMethods = _extractTimestampFromContent(logLines, START_UPDATE_AUTH_METHODS);
-    const endUpdateAuthMethods = _extractTimestampFromContent(logLines, END_UPDATE_AUTH_METHODS);
 
     log(`# Dans le fichier ${logfile}`);
     log(`Durée de création du backup: ${_printPrettyTimeElapsedBetweenTwoDates(startBackupTimestamp, endBackupTimestamp)}`);
     log(`Durée du drop des tables: ${_printPrettyTimeElapsedBetweenTwoDates(startDropTimestamp, endDropTimestamp)}`);
     log(`Durée du restore: ${_printPrettyTimeElapsedBetweenTwoDates(startRestoreTimestamp, endRestoreTimestamp)}`);
     log(`Durée de la création des vues: ${_printPrettyTimeElapsedBetweenTwoDates(startCreateViewTimestamp, endCreateViewTimestamp)}`);
-    log(`Durée de la mise à jour des authentication-methods: ${_printPrettyTimeElapsedBetweenTwoDates(startUpdateAuthMethods, endUpdateAuthMethods)}`);
     log(`Durée de l'incrémentale: ${_printPrettyTimeElapsedBetweenTwoDates(startIncrementalTimestamp, endIncrementalTimestamp)}`);
     log(`Durée du Learning Content: ${_printPrettyTimeElapsedBetweenTwoDates(startLearningContentTimestamp, endLearningContentTimestamp)}`);
     log(`Durée totale: ${_printPrettyTimeElapsedBetweenTwoDates(startBackupTimestamp, endLearningContentTimestamp)}`);
