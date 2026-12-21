@@ -7,7 +7,6 @@ import { configuration, jobOptions, repeatableJobOptions } from './config/index.
 
 const replicationQueue = _createQueue('Replication queue');
 const learningContentReplicationQueue = _createQueue('Learning Content replication queue');
-const incrementalReplicationQueue = _createQueue('Incremental replication queue');
 const notificationQueue = _createQueue('Notification queue');
 
 main()
@@ -53,7 +52,7 @@ async function main() {
 }
 
 async function _setInterruptedJobsAsFailed() {
-  const promises = [replicationQueue, learningContentReplicationQueue, incrementalReplicationQueue, notificationQueue].map(async (queue) => {
+  const promises = [replicationQueue, learningContentReplicationQueue, notificationQueue].map(async (queue) => {
     const activeJobs = await queue.getActive();
 
     for (const job of activeJobs) {
