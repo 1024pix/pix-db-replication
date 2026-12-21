@@ -1,6 +1,6 @@
 import { parseJsonStream, streamToIterable } from 'json-stream-es';
 
-import { logger } from '../../logger.js';
+import { logger } from '../../shared/logger.js';
 
 export async function* streamLearningContent(configuration) {
   const url = configuration.LCMS_API_URL + '/replication-stream';

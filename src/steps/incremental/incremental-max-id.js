@@ -1,8 +1,8 @@
 'use strict';
 
 import { execa } from 'execa';
-import { execStdOut } from '../../exec.js';
-import { logger } from '../../logger.js';
+import { execStdOut } from '../../shared/exec.js';
+import { logger } from '../../shared/logger.js';
 import { escapeSQLIdentifier } from './utils.js';
 
 async function replicate(configuration, table) {

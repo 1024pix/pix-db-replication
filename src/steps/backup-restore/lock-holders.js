@@ -1,5 +1,5 @@
-import { execStdOut } from '../../exec.js';
-import { logger } from '../../logger.js';
+import { execStdOut } from '../../shared/exec.js';
+import { logger } from '../../shared/logger.js';
 
 // Any lock held on a table to drop blocks the DROP: log who holds them to find the culprit after a failure
 export async function logLockHoldersOnTablesToDrop(databaseUrl, tableNamesForQuery) {

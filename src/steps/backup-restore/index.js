@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import { stat } from 'node:fs/promises';
 
 import { getTablesWithReplicationModes, REPLICATION_MODE } from '../../config/index.js';
-import { exec, execStdOut } from '../../exec.js';
-import { logger } from '../../logger.js';
+import { exec, execStdOut } from '../../shared/exec.js';
+import { logger } from '../../shared/logger.js';
 import { startDroppingPageCache } from '../../page-cache.js';
 import * as enrichment from './enrichment.js';
 

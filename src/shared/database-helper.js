@@ -2,8 +2,8 @@ import pg from 'pg';
 const { Client } = pg;
 import format from 'pg-format';
 
-import { PrimaryKeyNotNullConstraintError } from './errors.js';
-import * as learningContentHelper from './steps/learning-content/learning-content-helper.js';
+import { PrimaryKeyNotNullConstraintError } from '../steps/learning-content/errors.js';
+import * as learningContentHelper from '../steps/learning-content/learning-content-helper.js';
 import { logger } from './logger.js';
 
 async function runDBOperation(callback, configuration) {

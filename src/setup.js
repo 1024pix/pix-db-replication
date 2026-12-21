@@ -1,4 +1,4 @@
-import { execShell, exec } from './exec.js';
+import { execShell, exec } from './shared/exec.js';
 
 // dbclient-fetch assumes $HOME/bin is in the PATH
 async function setupPath() {

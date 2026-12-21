@@ -1,7 +1,7 @@
 'use strict';
 
-import { runDBOperation } from '../../database-helper.js';
-import { logger } from '../../logger.js';
+import { runDBOperation } from '../../shared/database-helper.js';
+import { logger } from '../../shared/logger.js';
 
 async function createViewForMissingTables(configuration) {
   await runDBOperation(async (client) => {

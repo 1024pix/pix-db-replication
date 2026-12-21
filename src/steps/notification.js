@@ -1,7 +1,7 @@
 'use strict';
 
 import axios from 'axios';
-import { logger } from '../logger.js';
+import { logger } from '../shared/logger.js';
 
 async function run(configuration) {
   logger.info('Start notification');

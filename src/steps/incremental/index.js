@@ -1,7 +1,7 @@
 'use strict';
 
 import { getTablesWithReplicationModes, REPLICATION_MODE } from '../../config/index.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../shared/logger.js';
 import * as incrementalMaxId from './incremental-max-id.js';
 import * as incrementalUpdatedAt from './incremental-updated-at.js';
 

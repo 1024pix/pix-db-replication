@@ -8,7 +8,7 @@ import { expect, sinon } from '../test-helper.js';
 import { mockLearningContentData, mockLearningContentStream } from '../utils/mock-learning-content.js';
 import { run as runBackupRestore } from '../../src/steps/backup-restore/index.js';
 import { run as runLearningContent } from '../../src/steps/learning-content/index.js';
-import * as databaseHelper from '../../src/database-helper.js';
+import * as databaseHelper from '../../src/shared/database-helper.js';
 
 async function getCountFromTable({ targetDatabase, tableName }) {
   return parseInt(await targetDatabase.runSql(`SELECT COUNT(*) FROM "${tableName}"`));
