@@ -1,5 +1,5 @@
 /* eslint n/no-process-env: "off" */
-import { logger } from '../logger.js';
+import { logger } from '../shared/logger.js';
 
 const extractConfigurationFromEnvironment = function() {
   loadEnvironmentVariableFromFileIfNotOnPaas();

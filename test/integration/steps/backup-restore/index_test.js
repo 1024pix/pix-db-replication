@@ -7,7 +7,7 @@ import { createBackupAndCreateEmptyDatabase, createAndFillDatabase, createBackup
 import { Database } from '../../../utils/database.js';
 
 import { catchErr, expect, sinon } from '../../../test-helper.js';
-import { logger } from '../../../../src/logger.js';
+import { logger } from '../../../../src/shared/logger.js';
 import * as steps from '../../../../src/steps/backup-restore/index.js';
 
 // CircleCI set up environment variables to access DB, so we need to read them here

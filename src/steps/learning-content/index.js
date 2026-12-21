@@ -1,7 +1,7 @@
 import * as lcmsClient from './lcms-client.js';
-import * as databaseHelper from '../../database-helper.js';
-import { NoLearningContentError } from './../../errors.js';
-import { logger } from './../../logger.js';
+import * as databaseHelper from '../../shared/database-helper.js';
+import { NoLearningContentError } from './errors.js';
+import { logger } from '../../shared/logger.js';
 
 const LCMS_CHUNK_SIZE = 2000;
 

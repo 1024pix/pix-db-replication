@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import Queue from 'bull';
-import { logger } from './logger.js';
+import { logger } from './shared/logger.js';
 import { pgclientSetup } from './setup.js';
 import * as steps from './steps/index.js';
 import { configuration, jobOptions, repeatableJobOptions } from './config/index.js';

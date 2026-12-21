@@ -4,7 +4,7 @@ const pgUrlParser = pgConnectionString.parse;
 import { Database } from '../../../utils/database.js';
 import { expect, sinon } from '../../../test-helper.js';
 import { mockLearningContentStream } from '../../../utils/mock-learning-content.js';
-import * as databaseHelper from '../../../../src/database-helper.js';
+import * as databaseHelper from '../../../../src/shared/database-helper.js';
 
 import { run } from '../../../../src/steps/learning-content/index.js';
 

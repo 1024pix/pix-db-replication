@@ -1,8 +1,8 @@
 'use strict';
 
 import { execa } from 'execa';
-import { execStdOut } from '../../exec.js';
-import { logger } from '../../logger.js';
+import { execStdOut } from '../../shared/exec.js';
+import { logger } from '../../shared/logger.js';
 import { escapeSQLIdentifier } from './utils.js';
 
 const UPDATED_AT_SAFETY_MARGIN = '1 hour';

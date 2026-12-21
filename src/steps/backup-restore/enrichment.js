@@ -2,8 +2,8 @@
 
 import toPairs from 'lodash/toPairs.js';
 
-import { runDBOperation } from '../../database-helper.js';
-import { logger } from '../../logger.js';
+import { runDBOperation } from '../../shared/database-helper.js';
+import { logger } from '../../shared/logger.js';
 
 async function createIndexes(configuration) {
   await runDBOperation(async (client) => {

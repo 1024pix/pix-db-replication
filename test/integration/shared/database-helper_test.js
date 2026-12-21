@@ -2,11 +2,11 @@ import pgConnectionString from 'pg-connection-string';
 const pgUrlParser = pgConnectionString.parse;
 
 import _ from 'lodash';
-import { expect, catchErr } from '../test-helper.js';
-import { Database } from '../utils/database.js';
-import { mockLearningContentData } from '../utils/mock-learning-content.js';
-import * as databaseHelper from '../../src/database-helper.js';
-import { PrimaryKeyNotNullConstraintError } from '../../src/errors.js';
+import { expect, catchErr } from '../../test-helper.js';
+import { Database } from '../../utils/database.js';
+import { mockLearningContentData } from '../../utils/mock-learning-content.js';
+import * as databaseHelper from '../../../src/shared/database-helper.js';
+import { PrimaryKeyNotNullConstraintError } from '../../../src/steps/learning-content/errors.js';
 
 // eslint-disable-next-line n/no-process-env
 const DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';

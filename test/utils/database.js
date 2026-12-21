@@ -1,4 +1,4 @@
-import { execStdOut, exec } from '../../src/exec.js';
+import { execStdOut, exec } from '../../src/shared/exec.js';
 import * as tmp from 'tmp-promise';
 import pgConnectionString from 'pg-connection-string';
 

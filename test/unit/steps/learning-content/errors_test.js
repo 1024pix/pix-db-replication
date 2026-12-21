@@ -1,5 +1,5 @@
-import { expect } from '../test-helper.js';
-import { PrimaryKeyNotNullConstraintError } from '../../src/errors.js';
+import { expect } from '../../../test-helper.js';
+import { PrimaryKeyNotNullConstraintError } from '../../../../src/steps/learning-content/errors.js';
 
 describe('Unit | errors.js', function() {
 
