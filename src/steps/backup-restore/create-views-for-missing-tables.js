@@ -1,5 +1,3 @@
-'use strict';
-
 import { runDBOperation } from '../../shared/database-helper.js';
 import { logger } from '../../shared/logger.js';
 

@@ -1,5 +1,3 @@
-'use strict';
-
 import { getTablesExcludedFromFullReplication } from '../../config/index.js';
 import { runDBOperation } from '../../shared/database-helper.js';
 import { logger } from '../../shared/logger.js';
