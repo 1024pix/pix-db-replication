@@ -362,57 +362,6 @@ La CI exécute l'intégralité des tests (unitaire et intégration).
 Les logs en production sont parsés sur Datadog, et l'ensemble des éléments remontent dans des logs structurés.
 Il est ainsi possible de filtrer sur les status des logs pour obtenir les informations désirées.
 
-### A la main
-
-L'analyse de ce qui prend du temps est complexe sur les logs brutes s'il y a :
-
-- plusieurs jobs de restauration (variable d'environnement`PG_RESTORE_JOBS`)
-- beaucoup de tables.
-
-Pour faciliter l'analyse, utilisez le script d'analyse de log.
-
-Étapes :
-
-- récupérer les logs
-
-```bash
-scalingo --region osc-secnum-fr1 --app <NOM_APPLICATION> logs --lines 100000 > /tmp/logs.txt
-```
-
-- déterminer la date d'exécution au format `YYYY-MM-DDDD`, par exemple : `2020-10-13`
-
-- exécuter
-
-```bash
-node utils/parse-replication-logs.js ./logs.txt <DATE_EXECUTION>
-```
-
-Exemples de résultat sur `pix-datawarehouse-production` le 26/01/2025
-
-```bash
-node utils/parse-replication-logs.js ./logs.txt 2020-10-22
-```
-
-```1 ↵
-# Dans le fichier /tmp/pix-datawarehouse-ex-production-logs.txt
-Durée de création du backup: 0h 50min 20s
-Durée du drop des tables: 0h 0min 2s
-Durée de la création des vues: 0h 0min 0s
-Durée de l'enrichissement: 0h 0min 19s
-Durée de la mise à jour des authentication-methods: NaNh NaNmin NaNs
-Durée du restore: 1h 44min 60s
-Durée de l'incrémentale: 0h 2min 30s
-Durée du Learning Content: 0h 1min 38s
-Durée totale: 2h 39min 49s
-```
-
-S'il y a eu :
-
-- plusieurs exécutions le même jour
-- une exécution incomplète (pas de message `Start restore` ou `Restore done`)
-
-Alors vous obtiendrez le message suivant `TypeError: Cannot read property '0' of null`
-
 ## Duplication des schémas uniquement
 
 Afin de pouvoir alimenter une base de données contenant uniquement le schéma de BDD, notamment pour des besoins de Data Catalog,
