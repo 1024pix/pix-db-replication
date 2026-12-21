@@ -8,7 +8,7 @@ import { expect, sinon } from '../test-helper.js';
 import { mockLearningContentData, mockLearningContentStream } from '../utils/mock-learning-content.js';
 import { run as runBackupRestore } from '../../src/steps/backup-restore/index.js';
 import { run as runLearningContent } from '../../src/steps/learning-content/index.js';
-import * as databaseHelper from '../../src/shared/database-helper.js';
+import * as learningContentRepository from '../../src/steps/learning-content/learning-content-repository.js';
 
 async function getCountFromTable({ targetDatabase, tableName }) {
   return parseInt(await targetDatabase.runSql(`SELECT COUNT(*) FROM "${tableName}"`));
@@ -108,7 +108,7 @@ describe('Acceptance | fullReplicationAndEnrichment', function() {
         streamLearningContent: sinon.stub().returns(mockLearningContentStream()),
       };
 
-      await runLearningContent(configuration, { lcmsClient: lcmClientStub, databaseHelper: databaseHelper });
+      await runLearningContent(configuration, { lcmsClient: lcmClientStub, learningContentRepository: learningContentRepository });
     });
 
     it('should import frameworks ', async function() {
