@@ -1,4 +1,6 @@
 /* eslint n/no-process-env: "off" */
+import dotenv from 'dotenv';
+
 import { logger } from '../shared/logger.js';
 
 export const extractConfigurationFromEnvironment = function() {
@@ -11,7 +13,7 @@ const loadEnvironmentVariableFromFileIfNotOnPaas = function() {
   if (process.env.NODE_ENV && (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test')) {
     return;
   } else {
-    import('dotenv/config');
+    dotenv.config({ quiet: true });
   }
 };
 

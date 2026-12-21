@@ -140,7 +140,7 @@ RESTORE_FK_CONSTRAINTS=true
 Lancer la réplication
 
 ``` bash
-node --env-file=.env --input-type=module -e "import { run } from './src/steps/backup-restore/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
+node --input-type=module -e "import { run } from './src/steps/backup-restore/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
 ```
 
 À la fin, vous devez obtenir le message
@@ -180,7 +180,7 @@ RESTORE_FK_CONSTRAINTS=false
 ##### Lancer la réplication
 
 ``` bash
-node --env-file=.env --input-type=module -e "import { run } from './src/steps/incremental/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
+node --input-type=module -e "import { run } from './src/steps/incremental/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
 ```
 
 #### Ordonnanceur
@@ -193,7 +193,7 @@ Mettez la planification à toutes les minutes dans le fichier `.env`
 
 Démarrez l'ordonnanceur
 
-`node --env-file=.env ./src/main.js | ./node_modules/.bin/bunyan`
+`node ./src/main.js | ./node_modules/.bin/bunyan`
 
 Vérifiez que le traitement se lance
 
@@ -275,7 +275,7 @@ Il est donc important d'effectuer un test manuel en RA avant de merger une PR, m
 Récupérer les données de LCMS :
 
 ``` bash
-node --env-file=.env --input-type=module -e "import { run } from './src/steps/learning-content/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
+node --input-type=module -e "import { run } from './src/steps/learning-content/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
 ```
 
 #### RA Scalingo
