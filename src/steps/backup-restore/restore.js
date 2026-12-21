@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import { getTablesWithReplicationModes, REPLICATION_MODE } from '../../config/index.js';
+import { getTablesExcludedFromFullReplication } from '../../config/index.js';
 import { exec, execStdOut } from '../../shared/exec.js';
 import { logger } from '../../shared/logger.js';
 import { createPasswordMaskingTrigger, dropPasswordMaskingTrigger } from './password-masking.js';
@@ -59,7 +59,7 @@ export function filterObjectLines(objectLines, configuration) {
     patternsToFilter.push('FK CONSTRAINT');
   }
 
-  const tablesToFilterFromBackupRestore = getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL, REPLICATION_MODE.INCREMENTAL_UPDATED_AT, REPLICATION_MODE.TO_EXCLUDE]);
+  const tablesToFilterFromBackupRestore = getTablesExcludedFromFullReplication(configuration);
 
   // getFullObjectListMatchForTableName
   if (tablesToFilterFromBackupRestore.length > 0) {

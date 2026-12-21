@@ -1,13 +1,12 @@
 'use strict';
 
-import toPairs from 'lodash/toPairs.js';
-
+import { getTablesExcludedFromFullReplication } from '../../config/index.js';
 import { runDBOperation } from '../../shared/database-helper.js';
 import { logger } from '../../shared/logger.js';
 
 export async function createIndexes(configuration) {
   await runDBOperation(async (client) => {
-    const tablesToNotBeEnriched = _getTablesToNotBeEnriched(configuration);
+    const tablesToNotBeEnriched = getTablesExcludedFromFullReplication(configuration);
     if (!tablesToNotBeEnriched.includes('knowledge-elements')) {
       logger.info('CREATE INDEX "knowledge-elements_createdAt_idx" - Started');
       await client.query('CREATE INDEX "knowledge-elements_createdAt_idx" on "knowledge-elements" (cast("createdAt" AT TIME ZONE \'UTC+1\' as date) DESC)');
@@ -36,11 +35,4 @@ export async function addEnrichment(configuration) {
     logger.error(error);
     throw error;
   }
-}
-
-function _getTablesToNotBeEnriched(configuration) {
-  const tablePairs = toPairs(configuration.BACKUP_MODE);
-  return tablePairs
-    .filter(([_, mode]) => mode === 'incremental' || mode === 'incremental-updated-at' || mode === 'none')
-    .map(([tableName, _]) => tableName);
 }
