@@ -28,7 +28,7 @@ const extractConfigurationFromEnvironmentVariable = function() {
   try {
     NOTIFICATIONS = process.env.NOTIFICATIONS ? JSON.parse(process.env.NOTIFICATIONS) : [];
   } catch (e) {
-    logger.error('NOTIFICATION_URLS should be a JSON value');
+    logger.error('NOTIFICATIONS should be a JSON value');
     throw e;
   }
 
@@ -43,7 +43,7 @@ const extractConfigurationFromEnvironmentVariable = function() {
     PG_RESTORE_JOBS: extractInteger(process.env.PG_RESTORE_JOBS) || 4,
     PG_DUMP_COMPRESS_MODE: process.env.PG_DUMP_COMPRESS_MODE,
     PAGE_CACHE_DROP_INTERVAL_MS: extractIntegerWithDefault(process.env.PAGE_CACHE_DROP_INTERVAL_MS, 10 * 1000), // 0 pour désactiver
-    RESTORE_FK_CONSTRAINTS: process.env.RESTORE_FK_CONSTRAINTS || 'true',
+    RESTORE_FK_CONSTRAINTS: process.env.RESTORE_FK_CONSTRAINTS || 'false',
     BACKUP_MODE,
     SOURCE_DATABASE_URL: process.env.SOURCE_DATABASE_URL || 'postgresql://source_user@localhost/source_database',
     TARGET_DATABASE_URL: process.env.TARGET_DATABASE_URL || 'postgresql://target_user@localhost/target_database',

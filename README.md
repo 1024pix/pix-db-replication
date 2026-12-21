@@ -13,6 +13,8 @@ A la fin du processus, nous notifions par webhooks des systèmes externes.
 
 Ces étapes se font dans l'ordre et sont executées sequentiellement dans des jobs [bull](https://github.com/OptimalBits/bull).
 
+Le fonctionnement de la réplication et sa configuration sont décrits dans [docs/replication.md](docs/replication.md).
+
 ## Pré-requis
 
 Ce projet est prévu pour être déployé sur une application Scalingo associée à une base de donnée PostgreSQL.
@@ -40,8 +42,8 @@ Connectez-vous à `bull`
 ```bash
 scalingo --region osc-secnum-fr1 --app pix-datawarehouse-production run bull-repl
 connect --uri #valeur de REDIS_URL# "Replication queue"
-#connect "Incremental replication queue"
 #connect "Learning Content replication queue"
+#connect "Notification queue"
 failed
 stats
 ```
@@ -70,28 +72,16 @@ Une fois que la cause du problème a été corrigée:
 > 🧨 Le traitement peut avoir des impacts sur les temps de réponses des applications, car il utilise les ressources BDD.
 > Monitorez le % CPU BDD et le temps de réponse des requêtes HTTP pour arrêter le traitement si besoin. Pour cela, stopper le conteneur `background`.
 
-Si la sauvegarde/restauration/enrichissement a échoué :
+Si la sauvegarde/restauration/enrichissement ou la réplication incrémentale a échoué :
 
 ``` bash
 npm run restart:full-replication
-```
-
-Si la réplication incrémentale a échoué :
-
-``` bash
-npm run restart:incremental-replication
 ```
 
 Si la réplication de LCMS a échoué :
 
 ``` bash
 npm run restart:learning-content-replication
-```
-
-Si la réplication de LCMS Modulix a échoué :
-
-```bash
-npm run restart:modulix-learning-content-replication
 ```
 
 Si les notifications de fin ont échoué :
@@ -150,20 +140,13 @@ RESTORE_FK_CONSTRAINTS=true
 Lancer la réplication
 
 ``` bash
-node -e "require('./src/steps/backup-restore').run(require ('./src/config/extract-configuration-from-environment')())"
+node --env-file=.env --input-type=module -e "import { run } from './src/steps/backup-restore/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
 ```
 
-Au bout de 5 minutes, vous devez obtenir le message
+À la fin, vous devez obtenir le message
 
 ``` json
 {"msg":"enrichment.add - Ended","time":"2021-01-08T08:26:13.000Z","v":0}
-{"msg":"Import and enrichment done","time":"2021-01-08T08:26:13.000Z","v":0}
-```
-
-Pensez à recréer le backup sur le filesystem local, supprimé par la restauration
-
-``` bash
-git checkout data/source.pgsql
 ```
 
 #### Réplication incrémentale
@@ -194,6 +177,12 @@ BACKUP_MODE='{"knowledge-elements":"incremental", "knowledge-element-snapshots":
 RESTORE_FK_CONSTRAINTS=false
 ```
 
+##### Lancer la réplication
+
+``` bash
+node --env-file=.env --input-type=module -e "import { run } from './src/steps/incremental/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
+```
+
 #### Ordonnanceur
 
 Il est possible de faire tourner l'ordonnanceur en local.
@@ -204,7 +193,7 @@ Mettez la planification à toutes les minutes dans le fichier `.env`
 
 Démarrez l'ordonnanceur
 
-`node ./src/main.js | ./node_modules/.bin/bunyan`
+`node --env-file=.env ./src/main.js | ./node_modules/.bin/bunyan`
 
 Vérifiez que le traitement se lance
 
@@ -239,19 +228,11 @@ connect [options] <queue>
 
 Puis saisir le nom de la queue.
 
-Pour la réplication par dump
+Pour la réplication par dump et la réplication incrémentale
 
 ```bash
 bull-repl
 connect "Replication queue"
-stats
-```
-
-Pour la réplication incrémentale
-
-```bash
-bull-repl
-connect "Incremental replication queue"
 stats
 ```
 
@@ -294,7 +275,7 @@ Il est donc important d'effectuer un test manuel en RA avant de merger une PR, m
 Récupérer les données de LCMS :
 
 ``` bash
-node -e "require('./src/steps/learning-content').run(require ('./src/config/extract-configuration-from-environment')())"
+node --env-file=.env --input-type=module -e "import { run } from './src/steps/learning-content/index.js'; import { configuration } from './src/config/index.js'; await run(configuration);"
 ```
 
 #### RA Scalingo
@@ -361,17 +342,3 @@ La CI exécute l'intégralité des tests (unitaire et intégration).
 
 Les logs en production sont parsés sur Datadog, et l'ensemble des éléments remontent dans des logs structurés.
 Il est ainsi possible de filtrer sur les status des logs pour obtenir les informations désirées.
-
-## Duplication des schémas uniquement
-
-Afin de pouvoir alimenter une base de données contenant uniquement le schéma de BDD, notamment pour des besoins de Data Catalog,
-le script `db-schema-exporter.sh` peut être utilisé.
-
-En définissant les variables suivantes :
-
-```bash
-DB_SCHEMA_EXPORTER_ENABLED=true
-DB_SCHEMA_EXPORTER_DATABASE_TARGET=postgres://user:password@database:port/db
-```
-
-Tous les jours à midi, le schéma de la base actuelle sera dupliqué sur la BDD distante.
