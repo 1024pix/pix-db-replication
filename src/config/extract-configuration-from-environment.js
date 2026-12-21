@@ -1,4 +1,3 @@
-/* oxlint-disable node/no-process-env */
 import { logger } from '../shared/logger.js';
 
 export const extractConfigurationFromEnvironment = function () {

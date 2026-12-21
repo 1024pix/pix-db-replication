@@ -7,7 +7,6 @@ async function main() {
   const queue = new Queue(QUEUE_NAME, configuration.REDIS_URL);
   await queue.add({}, jobOptions);
 
-  // oxlint-disable-next-line unicorn/no-process-exit
   process.exit(0);
 }
 

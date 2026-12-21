@@ -9,20 +9,13 @@
   "categories": {
     "correctness": "error",
     "suspicious": "error",
-    "perf": "warn"
+    "perf": "error"
   },
   "rules": {
     "no-console": "error",
     "no-var": "error",
     "prefer-const": "error",
-    "no-unused-vars": [
-      "error",
-      {
-        "argsIgnorePattern": "^_"
-      }
-    ],
-    "node/no-process-env": "error",
-    "unicorn/no-process-exit": "error",
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
     "no-await-in-loop": "off",
     "no-underscore-dangle": "off",
     "no-shadow": "off",
@@ -34,7 +27,6 @@
     {
       "files": ["test/**"],
       "rules": {
-        "node/no-process-env": "off",
         "no-unused-expressions": "off",
         "mocha/no-exclusive-tests": "error",
         "mocha/no-pending-tests": "error",
