@@ -1,4 +1,8 @@
-export async function createBackupAndCreateEmptyDatabase(database, databaseConfig, { createTablesNotToBeImported = false, createForeignKeys = false }) {
+export async function createBackupAndCreateEmptyDatabase(
+  database,
+  databaseConfig,
+  { createTablesNotToBeImported = false, createForeignKeys = false },
+) {
   await createAndFillDatabase(database, databaseConfig, { createTablesNotToBeImported, createForeignKeys });
   const backupFile = await database.createBackup();
   await database.dropDatabase();
@@ -6,14 +10,23 @@ export async function createBackupAndCreateEmptyDatabase(database, databaseConfi
   return backupFile;
 }
 
-export async function createBackup(database, databaseConfig, {
-  createTablesNotToBeImported = false,
-  createForeignKeys = false,
-  createFunction = false,
-  createViews = false,
-  dropDatabase = true,
-}) {
-  await createAndFillDatabase(database, databaseConfig, { createTablesNotToBeImported, createForeignKeys, createFunction, createViews });
+export async function createBackup(
+  database,
+  databaseConfig,
+  {
+    createTablesNotToBeImported = false,
+    createForeignKeys = false,
+    createFunction = false,
+    createViews = false,
+    dropDatabase = true,
+  },
+) {
+  await createAndFillDatabase(database, databaseConfig, {
+    createTablesNotToBeImported,
+    createForeignKeys,
+    createFunction,
+    createViews,
+  });
   const backupFile = await database.createBackup();
   if (dropDatabase) {
     await database.dropDatabase();
@@ -21,12 +34,11 @@ export async function createBackup(database, databaseConfig, {
   return backupFile;
 }
 
-export async function createAndFillDatabase(database, databaseConfig, {
-  createTablesNotToBeImported = false,
-  createForeignKeys = false,
-  createFunction = false,
-  createViews = false,
-}) {
+export async function createAndFillDatabase(
+  database,
+  databaseConfig,
+  { createTablesNotToBeImported = false, createForeignKeys = false, createFunction = false, createViews = false },
+) {
   await createTables(database, databaseConfig);
   await fillTables(database, databaseConfig);
   await createTableToBeIndexed(database);
@@ -57,8 +69,12 @@ async function createCustomViews(database) {
 async function createTablesThatMayNotBeRestored(database) {
   await database.runSql('CREATE TABLE answers (id int NOT NULL PRIMARY KEY, "challengeId" CHARACTER VARYING(255) )');
   await database.runSql('INSERT INTO answers (id, "challengeId") VALUES (1,2)');
-  await database.runSql('CREATE TABLE "knowledge-elements" (id int NOT NULL PRIMARY KEY, "userId" INTEGER, "createdAt" TIMESTAMP WITH TIME ZONE)');
-  await database.runSql('INSERT INTO "knowledge-elements"  (id, "userId", "createdAt") VALUES (1, 2, CURRENT_TIMESTAMP)');
+  await database.runSql(
+    'CREATE TABLE "knowledge-elements" (id int NOT NULL PRIMARY KEY, "userId" INTEGER, "createdAt" TIMESTAMP WITH TIME ZONE)',
+  );
+  await database.runSql(
+    'INSERT INTO "knowledge-elements"  (id, "userId", "createdAt") VALUES (1, 2, CURRENT_TIMESTAMP)',
+  );
   await database.runSql(`create table "knowledge-element-snapshots"
     (
       id serial
@@ -70,11 +86,19 @@ async function createTablesThatMayNotBeRestored(database) {
       constraint knowledge_element_snapshots_userid_snappedat_unique
       unique ("userId", "snappedAt")
     );`);
-  await database.runSql('INSERT INTO "knowledge-element-snapshots"  (id, "userId", "snappedAt", "snapshot") VALUES (1, 2, CURRENT_TIMESTAMP, \'{"id": "3"}\'::jsonb)');
+  await database.runSql(
+    'INSERT INTO "knowledge-element-snapshots"  (id, "userId", "snappedAt", "snapshot") VALUES (1, 2, CURRENT_TIMESTAMP, \'{"id": "3"}\'::jsonb)',
+  );
   await database.runSql('CREATE INDEX "knowledge_elements_userid_index" ON "knowledge-elements" ("userId")');
-  await database.runSql('CREATE TABLE "authentication-methods" (id int NOT NULL PRIMARY KEY, "identityProvider" varchar(255) not null, "authenticationComplement" jsonb not null)');
-  await database.runSql('INSERT INTO "authentication-methods" (id, "identityProvider", "authenticationComplement") VALUES (1, \'PIX\', \'{"password":"$2a$05$hHah7.eUI87YP7NrkuZ9YO0/inHOD.JxJoFvaGiZKfffBIdH12345"}\'::jsonb)');
-  await database.runSql('INSERT INTO "authentication-methods" (id, "identityProvider", "authenticationComplement") VALUES (2, \'PIX\', \'{"password":"$2a$05$hHah7.eUI87YP7NrkuZ9YO0/inHOD.JxJoFvaGiZKfffBIdH56789"}\'::jsonb)');
+  await database.runSql(
+    'CREATE TABLE "authentication-methods" (id int NOT NULL PRIMARY KEY, "identityProvider" varchar(255) not null, "authenticationComplement" jsonb not null)',
+  );
+  await database.runSql(
+    'INSERT INTO "authentication-methods" (id, "identityProvider", "authenticationComplement") VALUES (1, \'PIX\', \'{"password":"$2a$05$hHah7.eUI87YP7NrkuZ9YO0/inHOD.JxJoFvaGiZKfffBIdH12345"}\'::jsonb)',
+  );
+  await database.runSql(
+    'INSERT INTO "authentication-methods" (id, "identityProvider", "authenticationComplement") VALUES (2, \'PIX\', \'{"password":"$2a$05$hHah7.eUI87YP7NrkuZ9YO0/inHOD.JxJoFvaGiZKfffBIdH56789"}\'::jsonb)',
+  );
 }
 
 async function createTableWithForeignKey(database, databaseConfig) {

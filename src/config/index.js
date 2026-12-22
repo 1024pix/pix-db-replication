@@ -1,4 +1,5 @@
 import toPairs from 'lodash/toPairs.js';
+
 import { extractConfigurationFromEnvironment } from './extract-configuration-from-environment.js';
 
 export const configuration = extractConfigurationFromEnvironment();
@@ -22,11 +23,13 @@ export const REPLICATION_MODE = {
 
 export function getTablesWithReplicationModes(configuration, modes = []) {
   const tablePairs = toPairs(configuration.BACKUP_MODE);
-  return tablePairs
-    .filter(([_, mode]) => modes.includes(mode))
-    .map(([tableName, _]) => tableName);
+  return tablePairs.filter(([_, mode]) => modes.includes(mode)).map(([tableName, _]) => tableName);
 }
 
 export function getTablesExcludedFromFullReplication(configuration) {
-  return getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL, REPLICATION_MODE.INCREMENTAL_UPDATED_AT, REPLICATION_MODE.TO_EXCLUDE]);
+  return getTablesWithReplicationModes(configuration, [
+    REPLICATION_MODE.INCREMENTAL,
+    REPLICATION_MODE.INCREMENTAL_UPDATED_AT,
+    REPLICATION_MODE.TO_EXCLUDE,
+  ]);
 }

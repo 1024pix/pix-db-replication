@@ -1,4 +1,5 @@
 import { execa } from 'execa';
+
 import { execStdOut } from '../../shared/exec.js';
 import { logger } from '../../shared/logger.js';
 import { escapeSQLIdentifier } from './utils.js';
@@ -32,12 +33,12 @@ export async function replicate(configuration, table) {
 
   const subprocess = execa({
     all: true, // join stdout and stderr
-  }) `psql ${copyFromStdInArgs}`;
+  })`psql ${copyFromStdInArgs}`;
   const { stdout: copyStdout } = await execa({
-    stdin: 'ignore', stderr: 'inherit',
+    stdin: 'ignore',
+    stderr: 'inherit',
     buffer: false, // disable execa's buffering otherwise it interferes with the transfer
-  }) `psql ${copyToStdOutArgs}`
-    .pipe(subprocess);
+  })`psql ${copyToStdOutArgs}`.pipe(subprocess);
 
   logger.info(`${table} table copy returned: ` + copyStdout);
 
@@ -57,7 +58,7 @@ export async function replicate(configuration, table) {
     `${table} last record index target after replication ` + lastRecordIndexTargetAfterReplication,
   );
 
-  const totalRecordsReplicated = (lastRecordIndexTargetAfterReplication - lastRecordIndexTargetBeforeReplication);
+  const totalRecordsReplicated = lastRecordIndexTargetAfterReplication - lastRecordIndexTargetBeforeReplication;
   logger.info(
     {
       last_record_index_before_replication: lastRecordIndexTargetBeforeReplication,

@@ -1,11 +1,9 @@
 import { execa } from 'execa';
 
-const transform = function * (line) {
-
+const transform = function* (line) {
   line = sanitizeCredentials(line);
 
   yield line;
-
 };
 
 function sanitizeCredentials(text) {
@@ -33,11 +31,13 @@ export async function execShell(cmdline) {
 
 export async function exec(cmd, args, timeout) {
   try {
-    const { stdout } = await execa({ stdout: [transform], stderr: 'inherit', timeout }) `${cmd} ${args}`;
+    const { stdout } = await execa({ stdout: [transform], stderr: 'inherit', timeout })`${cmd} ${args}`;
     return stdout;
   } catch (error) {
     if (error.timedOut) {
-      throw new Error(sanitizeCredentials(`Command timed out after ${timeout / 1000}s: ${cmd} ${args}`), { cause: error });
+      throw new Error(sanitizeCredentials(`Command timed out after ${timeout / 1000}s: ${cmd} ${args}`), {
+        cause: error,
+      });
     }
     throw new Error(sanitizeCredentials(error.shortMessage), { cause: error });
   }

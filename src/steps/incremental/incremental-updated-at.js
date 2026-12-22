@@ -1,4 +1,5 @@
 import { execa } from 'execa';
+
 import { execStdOut } from '../../shared/exec.js';
 import { logger } from '../../shared/logger.js';
 import { escapeSQLIdentifier } from './utils.js';
@@ -12,8 +13,10 @@ async function getMaxUpdatedAt(databaseUrl, table, updatedAtColumn) {
     '--quiet',
     '--tuples-only',
     '--no-align',
-    '--command', 'SET datestyle = ISO',
-    '--command', `SELECT (SELECT MAX(${updatedAtColumn}) FROM ${tableIdentifier}), (SELECT MAX(${updatedAtColumn}) FROM ${tableIdentifier} WHERE ${updatedAtColumn} <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}'`,
+    '--command',
+    'SET datestyle = ISO',
+    '--command',
+    `SELECT (SELECT MAX(${updatedAtColumn}) FROM ${tableIdentifier}), (SELECT MAX(${updatedAtColumn}) FROM ${tableIdentifier} WHERE ${updatedAtColumn} <= now()) - interval '${UPDATED_AT_SAFETY_MARGIN}'`,
   ]);
   const [lastUpdatedAt, threshold] = output.split('|');
   return { lastUpdatedAt, threshold };
@@ -25,7 +28,7 @@ async function getColumns(databaseUrl, table) {
     '--tuples-only',
     '--no-align',
     '--command',
-    `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '${table.replace(/'/g, '\'\'')}' ORDER BY ordinal_position`,
+    `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '${table.replace(/'/g, "''")}' ORDER BY ordinal_position`,
   ]);
 }
 
@@ -50,12 +53,13 @@ export async function replicate(configuration, table) {
   const columns = columnNames.map(escapeSQLIdentifier);
   const tableIdentifier = escapeSQLIdentifier(table);
 
-  logger.info(
-    { table_name: table },
-    `Start incremental by ${updatedAtColumn} for ${table}`,
-  );
+  logger.info({ table_name: table }, `Start incremental by ${updatedAtColumn} for ${table}`);
 
-  const { lastUpdatedAt: lastUpdatedAtBeforeReplication, threshold } = await getMaxUpdatedAt(configuration.TARGET_DATABASE_URL, table, updatedAtColumn);
+  const { lastUpdatedAt: lastUpdatedAtBeforeReplication, threshold } = await getMaxUpdatedAt(
+    configuration.TARGET_DATABASE_URL,
+    table,
+    updatedAtColumn,
+  );
   if (!lastUpdatedAtBeforeReplication) {
     throw new Error(`${table} table must not be empty on target database`);
   }
@@ -68,21 +72,29 @@ export async function replicate(configuration, table) {
   const upsertFromStdInArgs = [
     configuration.TARGET_DATABASE_URL,
     '--single-transaction',
-    '--set', 'ON_ERROR_STOP=on',
-    '--command', `CREATE TEMP TABLE incremental_staging (LIKE ${tableIdentifier}) ON COMMIT DROP`,
-    '--command', '\\copy incremental_staging from stdin',
-    '--command', `INSERT INTO ${tableIdentifier} SELECT * FROM incremental_staging ON CONFLICT (id) DO UPDATE SET ${columns.map((column) => `${column} = EXCLUDED.${column}`).join(', ')}`,
+    '--set',
+    'ON_ERROR_STOP=on',
+    '--command',
+    `CREATE TEMP TABLE incremental_staging (LIKE ${tableIdentifier}) ON COMMIT DROP`,
+    '--command',
+    '\\copy incremental_staging from stdin',
+    '--command',
+    `INSERT INTO ${tableIdentifier} SELECT * FROM incremental_staging ON CONFLICT (id) DO UPDATE SET ${columns.map((column) => `${column} = EXCLUDED.${column}`).join(', ')}`,
   ];
 
   const subprocess = execa({ all: true })`psql ${upsertFromStdInArgs}`;
   const { stdout: upsertStdout } = await execa({
-    stdin: 'ignore', stderr: 'inherit',
+    stdin: 'ignore',
+    stderr: 'inherit',
     buffer: false,
-  })`psql ${copyToStdOutArgs}`
-    .pipe(subprocess);
+  })`psql ${copyToStdOutArgs}`.pipe(subprocess);
 
   const totalRecordsUpserted = parseInt(upsertStdout.match(/INSERT 0 (\d+)/)[1]);
-  const { lastUpdatedAt: lastUpdatedAtAfterReplication } = await getMaxUpdatedAt(configuration.TARGET_DATABASE_URL, table, updatedAtColumn);
+  const { lastUpdatedAt: lastUpdatedAtAfterReplication } = await getMaxUpdatedAt(
+    configuration.TARGET_DATABASE_URL,
+    table,
+    updatedAtColumn,
+  );
 
   logger.info(
     {

@@ -11,22 +11,27 @@ export async function createBackup(configuration, dependencies = { exec: exec })
   let excludeOptions = [];
   const tablesToExcludeFromBackup = getTablesExcludedFromFullReplication(configuration);
   if (tablesToExcludeFromBackup.length > 0) {
-    excludeOptions = tablesToExcludeFromBackup.reduce((excludeTablesOptions, tableName) => [...excludeTablesOptions, '--exclude-table', tableName], []);
+    excludeOptions = tablesToExcludeFromBackup.flatMap((tableName) => ['--exclude-table', tableName]);
   }
 
-  // eslint-disable-next-line n/no-process-env
   const verboseOptions = process.env.NODE_ENV === 'test' ? [] : ['--verbose'];
-  const compressOptions = configuration.PG_DUMP_COMPRESS_MODE ? ['--compress', configuration.PG_DUMP_COMPRESS_MODE] : [];
+  const compressOptions = configuration.PG_DUMP_COMPRESS_MODE
+    ? ['--compress', configuration.PG_DUMP_COMPRESS_MODE]
+    : [];
 
   const dumpOptions = [
-    '--format', 'c',
-    '--dbname', configuration.SOURCE_DATABASE_URL,
+    '--format',
+    'c',
+    '--dbname',
+    configuration.SOURCE_DATABASE_URL,
     '--no-owner',
     '--no-privileges',
     '--exclude-schema',
     'information_schema',
-    '--exclude-schema', '\'^pg_*\'',
-    '--file', BACKUP_FILENAME,
+    '--exclude-schema',
+    "'^pg_*'",
+    '--file',
+    BACKUP_FILENAME,
     ...compressOptions,
     ...verboseOptions,
     ...excludeOptions,

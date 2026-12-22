@@ -1,13 +1,12 @@
-/* eslint n/no-process-env: "off" */
 import { logger } from '../shared/logger.js';
 
-export const extractConfigurationFromEnvironment = function() {
+export const extractConfigurationFromEnvironment = function () {
   loadEnvironmentVariableFromFileIfNotOnPaas();
   const extractedConfiguration = extractConfigurationFromEnvironmentVariable();
   return extractedConfiguration;
 };
 
-const loadEnvironmentVariableFromFileIfNotOnPaas = function() {
+const loadEnvironmentVariableFromFileIfNotOnPaas = function () {
   if (process.env.NODE_ENV && (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test')) {
     return;
   } else {
@@ -15,7 +14,7 @@ const loadEnvironmentVariableFromFileIfNotOnPaas = function() {
   }
 };
 
-const extractConfigurationFromEnvironmentVariable = function() {
+const extractConfigurationFromEnvironmentVariable = function () {
   let BACKUP_MODE;
   let NOTIFICATIONS;
 
@@ -54,12 +53,12 @@ const extractConfigurationFromEnvironmentVariable = function() {
   };
 };
 
-const extractInteger = function(arg) {
+const extractInteger = function (arg) {
   return parseInt(arg, 10);
 };
 
 // Contrairement à `extractInteger() || defaut`, laisse passer la valeur 0.
-const extractIntegerWithDefault = function(arg, defaultValue) {
+const extractIntegerWithDefault = function (arg, defaultValue) {
   const value = parseInt(arg, 10);
   return isNaN(value) ? defaultValue : value;
 };

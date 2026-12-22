@@ -7,9 +7,10 @@ export async function createIndexes(configuration) {
     const tablesToNotBeEnriched = getTablesExcludedFromFullReplication(configuration);
     if (!tablesToNotBeEnriched.includes('knowledge-elements')) {
       logger.info('CREATE INDEX "knowledge-elements_createdAt_idx" - Started');
-      await client.query('CREATE INDEX "knowledge-elements_createdAt_idx" on "knowledge-elements" (cast("createdAt" AT TIME ZONE \'UTC+1\' as date) DESC)');
+      await client.query(
+        'CREATE INDEX "knowledge-elements_createdAt_idx" on "knowledge-elements" (cast("createdAt" AT TIME ZONE \'UTC+1\' as date) DESC)',
+      );
       logger.info('CREATE INDEX "knowledge-elements_createdAt_idx" - Ended');
-
     }
     if (!tablesToNotBeEnriched.includes('answers')) {
       logger.info('CREATE INDEX "answers_challengeId_idx" - Started');
@@ -18,7 +19,9 @@ export async function createIndexes(configuration) {
     }
     if (!tablesToNotBeEnriched.includes('users')) {
       logger.info('CREATE INDEX "users_createdAt_idx" - Started');
-      await client.query('CREATE INDEX "users_createdAt_idx" on "users" (cast("createdAt" AT TIME ZONE \'UTC+1\' as date) DESC)');
+      await client.query(
+        'CREATE INDEX "users_createdAt_idx" on "users" (cast("createdAt" AT TIME ZONE \'UTC+1\' as date) DESC)',
+      );
       logger.info('CREATE INDEX "users_createdAt_idx" - Ended');
     }
   }, configuration);

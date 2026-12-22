@@ -1,20 +1,18 @@
-import { expect, nock } from '../../../test-helper.js';
 import { run } from '../../../../src/steps/notification/index.js';
+import { expect, nock } from '../../../test-helper.js';
 
-describe('Integration | Steps | notification | index.js', function() {
-  describe('run', function() {
-    it('should call all notification urls and use auth token when provided', async function() {
+describe('Integration | Steps | notification | index.js', function () {
+  describe('run', function () {
+    it('should call all notification urls and use auth token when provided', async function () {
       const configuration = {
         NOTIFICATIONS: [
           { url: 'http://example.net/webhook1' },
           { url: 'http://example.net/webhook2', token: 'mon-super-token' },
-          { url: 'http://example.net/webhook3', token: 'mon-super-token', body: { 'key': 'value' } },
+          { url: 'http://example.net/webhook3', token: 'mon-super-token', body: { key: 'value' } },
         ],
       };
 
-      const scopeWebhook1 = nock('http://example.net')
-        .post('/webhook1')
-        .reply(200, {});
+      const scopeWebhook1 = nock('http://example.net').post('/webhook1').reply(200, {});
 
       const scopeWebhook2 = nock('http://example.net')
         .post('/webhook2')

@@ -1,11 +1,11 @@
-import { expect } from '../../../test-helper.js';
 import { filterObjectLines } from '../../../../src/steps/backup-restore/restore.js';
+import { expect } from '../../../test-helper.js';
 
-describe('Unit | steps | Backup restore | restore.js', function() {
-  describe('#filterObjectLines', function() {
-    context('using default configuration', function() {
-      it('should only remove FK from file', function() {
-      // given
+describe('Unit | steps | Backup restore | restore.js', function () {
+  describe('#filterObjectLines', function () {
+    context('using default configuration', function () {
+      it('should only remove FK from file', function () {
+        // given
         const objectLines = [
           '4688; 0 0 COMMENT - EXTENSION pgcrypto',
           '2; 3079 38970 EXTENSION - pgcrypto',
@@ -39,7 +39,7 @@ describe('Unit | steps | Backup restore | restore.js', function() {
       });
     });
 
-    it('should only filter specified table', function() {
+    it('should only filter specified table', function () {
       // given
       const configuration = {
         RESTORE_FK_CONSTRAINTS: 'false',
@@ -69,7 +69,7 @@ describe('Unit | steps | Backup restore | restore.js', function() {
       ]);
     });
 
-    it('should keep fk constraints', function() {
+    it('should keep fk constraints', function () {
       // given
       const configuration = {
         RESTORE_FK_CONSTRAINTS: 'true',

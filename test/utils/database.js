@@ -1,11 +1,11 @@
-import { execStdOut, exec } from '../../src/shared/exec.js';
-import * as tmp from 'tmp-promise';
 import pgConnectionString from 'pg-connection-string';
+import * as tmp from 'tmp-promise';
+
+import { execStdOut, exec } from '../../src/shared/exec.js';
 
 const pgUrlParser = pgConnectionString.parse;
 
 export class Database {
-
   constructor(serverUrl, databaseName) {
     this._serverUrl = serverUrl;
     this._databaseName = databaseName;
@@ -41,7 +41,7 @@ export class Database {
 
     await this.runSqlAsSuperUser(
       `CREATE USER ${this._user}`,
-      `ALTER DATABASE ${this._databaseName} OWNER TO ${(this._user)}`,
+      `ALTER DATABASE ${this._databaseName} OWNER TO ${this._user}`,
     );
   }
 
@@ -52,15 +52,18 @@ export class Database {
 
   async createBackup() {
     const path = await tmp.tmpName();
-    await exec('pg_dump', ['--format=c', '--no-owner', '--no-privileges', `--file=${path}`, this._superUserDatabaseUrl]);
+    await exec('pg_dump', [
+      '--format=c',
+      '--no-owner',
+      '--no-privileges',
+      `--file=${path}`,
+      this._superUserDatabaseUrl,
+    ]);
     return path;
   }
 
   async hasTable(tableName) {
-    const tableExists = await this.runSql('SELECT EXISTS (' +
-      '   SELECT FROM pg_tables' +
-      `   WHERE tablename = '${tableName}'` +
-      '   );');
+    const tableExists = await this.runSql(`SELECT EXISTS (SELECT FROM pg_tables WHERE tablename = '${tableName}');`);
 
     return tableExists === 't';
   }

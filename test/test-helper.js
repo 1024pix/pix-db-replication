@@ -1,14 +1,12 @@
-import sinon from 'sinon';
 import * as chai from 'chai';
+import sinon from 'sinon';
 import sinonChai from 'sinon-chai';
 chai.use(sinonChai);
 
-afterEach(function() {
+afterEach(function () {
   sinon.restore();
 });
 
-/* eslint-disable mocha/no-exports */
-export { default as axios } from 'axios';
 export { default as nock } from 'nock';
 export { default as sinon } from 'sinon';
 export const { expect } = chai;

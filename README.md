@@ -28,9 +28,10 @@ Alimenter les variables d'environnement documentées dans le fichier [sample.env
 Pour satisfaire les contraintes de déploiement Scalingo, le [Procfile](Procfile) déclare un conteneur de type `web` qui démarre un serveur Web "vide".
 
 Une fois l'application créée et déployée une première fois, il faut :
+
 - mettre à 0 le nombre de conteneurs de type `web`
 - mettre à 1 le nombre de conteneurs de type `background`
- 
+
 ### Résolution de problèmes
 
 #### Analyse de la cause
@@ -72,19 +73,19 @@ Une fois que la cause du problème a été corrigée:
 
 Si la sauvegarde/restauration/enrichissement a échoué :
 
-``` bash
+```bash
 npm run restart:full-replication
 ```
 
 Si la réplication incrémentale a échoué :
 
-``` bash
+```bash
 npm run restart:incremental-replication
 ```
 
 Si la réplication de LCMS a échoué :
 
-``` bash
+```bash
 npm run restart:learning-content-replication
 ```
 
@@ -96,7 +97,7 @@ npm run restart:modulix-learning-content-replication
 
 Si les notifications de fin ont échoué :
 
-``` bash
+```bash
 npm run restart:notification
 ```
 
@@ -106,7 +107,7 @@ npm run restart:notification
 
 Installez le dépôt
 
-``` bash
+```bash
 git clone git@github.com:1024pix/pix-db-replication.git && cd pix-db-replication
 nvm use
 npm run install
@@ -114,22 +115,22 @@ npm run install
 
 Démarrer le serveur de BDD
 
-````bash
+```bash
 docker-compose up --detach
-````
+```
 
 Créer et charger les BDD
 
-````bash
+```bash
 npm run local:setup-databases
-````
+```
 
 Vérifiez que la source et la cible sont accessibles et qu'elles contiennent des données
 
-````bash
+```bash
 psql postgres://source_user@localhost/source_database
 psql postgres://target_user@localhost/target_database
-````
+```
 
 ### Paramétrage
 
@@ -141,7 +142,7 @@ Créer un fichier `.env` à partir du fichier [sample.env](sample.env)
 
 Modifier le .env
 
-``` bash
+```bash
 DATABASE_URL=postgresql://target_user@localhost/target_database
 BACKUP_MODE={}
 RESTORE_FK_CONSTRAINTS=true
@@ -149,20 +150,20 @@ RESTORE_FK_CONSTRAINTS=true
 
 Lancer la réplication
 
-``` bash
+```bash
 node -e "require('./src/steps/backup-restore').run(require ('./src/config/extract-configuration-from-environment')())"
 ```
 
 Au bout de 5 minutes, vous devez obtenir le message
 
-``` json
+```json
 {"msg":"enrichment.add - Ended","time":"2021-01-08T08:26:13.000Z","v":0}
 {"msg":"Import and enrichment done","time":"2021-01-08T08:26:13.000Z","v":0}
 ```
 
 Pensez à recréer le backup sur le filesystem local, supprimé par la restauration
 
-``` bash
+```bash
 git checkout data/source.pgsql
 ```
 
@@ -172,7 +173,7 @@ git checkout data/source.pgsql
 
 Supprimer les FK sortantes des tables à copier
 
-``` bash
+```bash
 psql postgresql://target_user@localhost/target_database
 ```
 
@@ -187,7 +188,7 @@ ALTER TABLE "knowledge-elements" DROP CONSTRAINT "knowledge_elements_userid_fore
 
 Modifier le .env
 
-``` bash
+```bash
 SOURCE_DATABASE_URL=postgresql://source_user@localhost/source_database
 TARGET_DATABASE_URL=postgresql://target_user@localhost/target_database
 BACKUP_MODE='{"knowledge-elements":"incremental", "knowledge-element-snapshots":"incremental","answers":"incremental"}'
@@ -229,7 +230,7 @@ npx bull-repl
 
 Pour se connecter via Scalingo, utiliser le connect avec les 4 options ci-dessous.
 
-``` bash
+```bash
 connect [options] <queue>
     -h, --host <host>      Redis host for connection
     -p, --port <port>      Redis port for connection
@@ -264,6 +265,7 @@ stats
 ```
 
 Vous obtenez, par exemple
+
 - en cours d'exécution d'un traitement
 - après 14 exécutions avec succès
 
@@ -280,7 +282,6 @@ Vous obtenez, par exemple
 └───────────┴────────┘
 ```
 
-
 ## Tests
 
 Une partie du code n'est pas testable de manière automatisée.
@@ -293,7 +294,7 @@ Il est donc important d'effectuer un test manuel en RA avant de merger une PR, m
 
 Récupérer les données de LCMS :
 
-``` bash
+```bash
 node -e "require('./src/steps/learning-content').run(require ('./src/config/extract-configuration-from-environment')())"
 ```
 
@@ -301,27 +302,27 @@ node -e "require('./src/steps/learning-content').run(require ('./src/config/extr
 
 - Par défaut :
   - la review app réplique les données de la base de données de l'environnement d'intégration
-  Pix. Vous pouvez changer la source de données en modifiant la variable d'environnement `SOURCE_DATABASE_URL`
+    Pix. Vous pouvez changer la source de données en modifiant la variable d'environnement `SOURCE_DATABASE_URL`
   - aucune table n'est configurée en incremental (la base destination étant vide au départ). Après une 1ère réplication
-  complète, il est possible d'ajouter une configuration incrémentale sur certaines tables en modifiant la variable 
-  d'environnement `BACKUP_MODE` (ex : `"answers":"incremental"` et `"knowledge-elements":"incremental"`).
-  Le mode `"incremental-updated-at"` réplique aussi les lignes modifiées en se basant sur la colonne `updatedAt` ou `updated_at` (voir `sample.env`)
+    complète, il est possible d'ajouter une configuration incrémentale sur certaines tables en modifiant la variable
+    d'environnement `BACKUP_MODE` (ex : `"answers":"incremental"` et `"knowledge-elements":"incremental"`).
+    Le mode `"incremental-updated-at"` réplique aussi les lignes modifiées en se basant sur la colonne `updatedAt` ou `updated_at` (voir `sample.env`)
 
 - Déterminer le nom de l'application de RA Scalingo de db-replication
 
-``` bash
+```bash
 NOM_APPLICATION=pix-datawarehouse-pr<NUMERO-PR>
 ```
 
 - Lancer le process de réplication sur la RA
 
-``` bash
+```bash
 scalingo run --region osc-fr1 --app $NOM_APPLICATION npm run restart:full-replication
 ```
 
 - Vérifier le résultat dans la bdd répliquée
 
-``` bash
+```bash
 scalingo -a $NOM_APPLICATION pgsql-console
 ```
 
@@ -347,7 +348,7 @@ Déroulement :
 
 - Se connecter à la BDD de test :
 
-``` bash
+```bash
 psql postgres://postgres@localhost/pix_replication_test
 ```
 

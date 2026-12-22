@@ -2,21 +2,20 @@ import pgConnectionString from 'pg-connection-string';
 const pgUrlParser = pgConnectionString.parse;
 
 import _ from 'lodash';
+
+import { PrimaryKeyNotNullConstraintError } from '../../../../src/steps/learning-content/errors.js';
+import * as learningContentRepository from '../../../../src/steps/learning-content/learning-content-repository.js';
 import { expect, catchErr } from '../../../test-helper.js';
 import { Database } from '../../../utils/database.js';
 import { mockLearningContentData } from '../../../utils/mock-learning-content.js';
-import * as learningContentRepository from '../../../../src/steps/learning-content/learning-content-repository.js';
-import { PrimaryKeyNotNullConstraintError } from '../../../../src/steps/learning-content/errors.js';
 
-// eslint-disable-next-line n/no-process-env
 const DATABASE_URL = process.env.TARGET_DATABASE_URL || 'postgres://pix@localhost:5432/replication_target';
 
-describe('Integration | Steps | learning-content | learning-content-repository.js', function() {
-
+describe('Integration | Steps | learning-content | learning-content-repository.js', function () {
   let databaseConfig;
   let database;
 
-  beforeEach(async function() {
+  beforeEach(async function () {
     const config = pgUrlParser(DATABASE_URL);
 
     databaseConfig = {
@@ -29,19 +28,19 @@ describe('Integration | Steps | learning-content | learning-content-repository.j
     database = await Database.create(databaseConfig);
   });
 
-  afterEach(async function() {
+  afterEach(async function () {
     await database.dropDatabase();
   });
 
-  describe('#dropTable', function() {
-    beforeEach(async function() {
+  describe('#dropTable', function () {
+    beforeEach(async function () {
       await database.runSql(
         `CREATE TABLE ${databaseConfig.tableName}(id int NOT NULL PRIMARY KEY)`,
         `COMMENT ON TABLE ${databaseConfig.tableName} IS 'test comment'`,
       );
     });
 
-    it('should drop table', async function() {
+    it('should drop table', async function () {
       let tableExists;
       tableExists = await database.hasTable(databaseConfig.tableName);
       expect(tableExists).to.equal(true);
@@ -53,8 +52,8 @@ describe('Integration | Steps | learning-content | learning-content-repository.j
     });
   });
 
-  describe('#createTable', function() {
-    it('should create a table', async function() {
+  describe('#createTable', function () {
+    it('should create a table', async function () {
       const tableStructure = {
         name: 'competences',
         fields: [
@@ -69,16 +68,17 @@ describe('Integration | Steps | learning-content | learning-content-repository.j
 
       const tableExists = await database.hasTable(tableName);
       expect(tableExists).to.equal(true);
-      const columnNamesAsString = await database.runSql(`SELECT column_name FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '${tableName}';`);
+      const columnNamesAsString = await database.runSql(
+        `SELECT column_name FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '${tableName}';`,
+      );
       expect(columnNamesAsString.split('\n').length).to.equal(3);
       const indexesAsString = await database.runSql(`SELECT * FROM pg_indexes WHERE tablename = '${tableName}';`);
       expect(indexesAsString.split('\n').length).to.equal(2);
     });
   });
 
-  describe('#saveLearningContent', function() {
-
-    beforeEach(async function() {
+  describe('#saveLearningContent', function () {
+    beforeEach(async function () {
       await database.runSql(`
         CREATE TABLE "challenges"(
           "id" text PRIMARY KEY,
@@ -92,7 +92,7 @@ describe('Integration | Steps | learning-content | learning-content-repository.j
       `);
     });
 
-    it('should insert data into table', async function() {
+    it('should insert data into table', async function () {
       const table = {
         name: 'challenges',
         fields: [
@@ -117,8 +117,8 @@ describe('Integration | Steps | learning-content | learning-content-repository.j
       expect(skillIdsCount).to.deep.equal(skillCount);
     });
 
-    context('when at least one of the collection item has no property', function() {
-      it('should throw a PrimaryKeyNotNullConstraintError', async function() {
+    context('when at least one of the collection item has no property', function () {
+      it('should throw a PrimaryKeyNotNullConstraintError', async function () {
         const table = {
           name: 'challenges',
           fields: [
@@ -136,13 +136,14 @@ describe('Integration | Steps | learning-content | learning-content-repository.j
         };
         const learningContent = fullLearningContent[table.name];
 
-        const error = await catchErr(learningContentRepository.saveLearningContent)(table, learningContent, databaseConfig);
+        const error = await catchErr(learningContentRepository.saveLearningContent)(
+          table,
+          learningContent,
+          databaseConfig,
+        );
 
         expect(error).to.be.instanceof(PrimaryKeyNotNullConstraintError);
-
       });
-
     });
-
   });
 });

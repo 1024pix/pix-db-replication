@@ -9,7 +9,9 @@ function _hasIncrementalTables(incrementalTables) {
 
 export async function run(configuration) {
   const incrementalTables = getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL]);
-  const incrementalUpdatedAtTables = getTablesWithReplicationModes(configuration, [REPLICATION_MODE.INCREMENTAL_UPDATED_AT]);
+  const incrementalUpdatedAtTables = getTablesWithReplicationModes(configuration, [
+    REPLICATION_MODE.INCREMENTAL_UPDATED_AT,
+  ]);
   if (!_hasIncrementalTables(incrementalTables) && !_hasIncrementalTables(incrementalUpdatedAtTables)) {
     logger.info('No incremental tables configured');
     return;
