@@ -31,7 +31,7 @@ executors:
   node-postgres:
     docker:
       - image: cimg/node:26.15.1
-      - image: postgres:17-alpine
+      - image: postgres:18-alpine
         environment:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -69,7 +69,7 @@ jobs:
       - run:
           name: Install PostgreSQL client package
           command: |
-            sudo apt install postgresql-client-17
+            sudo apt install postgresql-client-18
       - run:
           name: Checking pg_dump version
           command: |
