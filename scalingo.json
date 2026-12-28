@@ -10,7 +10,7 @@
     {
       "plan": "postgresql:postgresql-starter-512",
       "options": {
-        "version": "17"
+        "version": "18"
       }
     },
     {
