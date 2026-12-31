@@ -1,5 +1,5 @@
 import { execa } from 'execa';
-import { execStdOut } from '../../shared/exec.js';
+import { execStdOut, withSanitizedCredentials } from '../../shared/exec.js';
 import { logger } from '../../shared/logger.js';
 import { escapeSQLIdentifier } from './utils.js';
 
@@ -74,12 +74,14 @@ export async function replicate(configuration, table) {
     '--command', `INSERT INTO ${tableIdentifier} SELECT * FROM incremental_staging ON CONFLICT (id) DO UPDATE SET ${columns.map((column) => `${column} = EXCLUDED.${column}`).join(', ')}`,
   ];
 
-  const subprocess = execa({ all: true })`psql ${upsertFromStdInArgs}`;
-  const { stdout: upsertStdout } = await execa({
-    stdin: 'ignore', stderr: 'inherit',
-    buffer: false,
-  })`psql ${copyToStdOutArgs}`
-    .pipe(subprocess);
+  const { stdout: upsertStdout } = await withSanitizedCredentials(() => {
+    const subprocess = execa({ all: true })`psql ${upsertFromStdInArgs}`;
+    return execa({
+      stdin: 'ignore', stderr: 'inherit',
+      buffer: false,
+    })`psql ${copyToStdOutArgs}`
+      .pipe(subprocess);
+  });
 
   const totalRecordsUpserted = parseInt(upsertStdout.match(/INSERT 0 (\d+)/)[1]);
   const { lastUpdatedAt: lastUpdatedAtAfterReplication } = await getMaxUpdatedAt(configuration.TARGET_DATABASE_URL, table, updatedAtColumn);

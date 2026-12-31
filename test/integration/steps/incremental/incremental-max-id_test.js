@@ -159,6 +159,22 @@ describe('Integration | Steps | incremental | incremental-max-id.js', function()
 
       });
 
+      it('should not expose database credentials when the copy fails', async function() {
+        // given
+        await Database.create(sourceDatabaseConfig);
+        const targetDatabase = await Database.create(targetDatabaseConfig);
+        await targetDatabase.runSql('CREATE TABLE items (id int NOT NULL PRIMARY KEY, label text)', 'INSERT INTO items VALUES (1, \'a\')');
+        const sourceDatabaseUrlWithPassword = new URL(SOURCE_DATABASE_URL);
+        sourceDatabaseUrlWithPassword.password = 'secret-password';
+
+        // when
+        const error = await replicate({ SOURCE_DATABASE_URL: sourceDatabaseUrlWithPassword.toString(), TARGET_DATABASE_URL }, 'items').catch((error) => error);
+
+        // then
+        expect(error.message).to.include('Command failed with exit code 1: psql \'postgres://*:*@');
+        expect(error.message).not.to.include('secret-password');
+      });
+
       it('should copy values unchanged even if they look like database credentials', async function() {
         // given
         const sourceDatabase = await Database.create(sourceDatabaseConfig);
