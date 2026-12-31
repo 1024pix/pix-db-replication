@@ -42,3 +42,11 @@ export async function exec(cmd, args, timeout) {
     throw new Error(sanitizeCredentials(error.shortMessage), { cause: error });
   }
 }
+
+export async function withSanitizedCredentials(run) {
+  try {
+    return await run();
+  } catch (error) {
+    throw new Error(sanitizeCredentials(error.message), { cause: error });
+  }
+}

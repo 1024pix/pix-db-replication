@@ -178,6 +178,22 @@ describe('Integration | Steps | incremental | incremental-updated-at.js', functi
       return expect(promise).to.be.rejectedWith('items columns differ between source and target');
     });
 
+    it('should not expose database credentials when the upsert fails', async function() {
+      // given
+      await targetDatabase.runSql('ALTER TABLE items DROP CONSTRAINT items_pkey');
+      await sourceDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');
+      await targetDatabase.runSql('INSERT INTO items VALUES (1, \'a\', \'2026-01-01\')');
+      const targetDatabaseUrlWithPassword = new URL(TARGET_DATABASE_URL);
+      targetDatabaseUrlWithPassword.password = 'secret-password';
+
+      // when
+      const error = await replicate({ SOURCE_DATABASE_URL, TARGET_DATABASE_URL: targetDatabaseUrlWithPassword.toString() }, 'items').catch((error) => error);
+
+      // then
+      expect(error.message).to.include('Command failed with exit code');
+      expect(error.message).not.to.include('secret-password');
+    });
+
     it('should throw and leave target untouched if table has no primary key on target', async function() {
       // given
       await targetDatabase.runSql('ALTER TABLE items DROP CONSTRAINT items_pkey');
